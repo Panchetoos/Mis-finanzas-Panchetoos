@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
-<link rel="preconnect" href="https://fonts.googles.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: claro y directo, como una libreta de cuentas bien llevada
@@ -56,10 +56,23 @@ h1{font-size:clamp(32px,5vw,44px)}h2{font-size:26px;margin-bottom:8px}
 #nav a{flex:none;display:flex;align-items:center;padding:8px 16px;min-height:44px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
 #nav a[aria-current]{background:var(--ink);color:var(--bg)}
 main{max-width:1040px;margin:0 auto;padding-bottom:120px}
-@media(max-width:700px){#nav{position:fixed;inset:auto 0 0 0;border-bottom:0;padding:6px 2px calc(6px + env(safe-area-inset-bottom));gap:0}#nav a{flex:1 1 0;justify-content:center;padding:6px 0;font-size:13px;border-radius:10px;letter-spacing:-.4px}}
+@media(max-width:700px){#nav{position:fixed;inset:auto 0 0 0;border-bottom:0;padding:6px 2px calc(6px + env(safe-area-inset-bottom));gap:0}#nav a{flex:1 0 auto;justify-content:center;padding:6px 6px;font-size:12.5px;border-radius:10px;letter-spacing:-.4px}}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;flex:none}
+.row.mrow{grid-template-columns:14px minmax(0,1fr) 6.5em 48px 44px;grid-template-areas:"o q m e d" ". t t t t" ". f f f f";row-gap:2px}
+.mrow .md{grid-area:o;margin:0}.mrow .mq{grid-area:q}.mrow .mm{grid-area:m}.mrow .me{grid-area:e;color:var(--ink);font-size:14px}.mrow .dd{grid-area:d}.mrow .mt{grid-area:t;color:var(--mute);font-size:13px}
+.mrow .mf{grid-area:f;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;align-items:end;padding:6px 0 4px}.mrow .mf .btn{margin:0}
+.mrow.open{background:var(--soft);border-radius:12px;padding-inline:6px}
+.cday h3{font-size:16px;font-weight:600;margin:20px 0 2px;display:flex;justify-content:space-between;gap:10px}.cday h3::first-letter{text-transform:uppercase}.cday h3 small{font-weight:400;color:var(--mute)}
+.crow .cf>.ops{flex:1 1 100%;display:grid;gap:6px;padding-top:4px}
+.opr{display:grid;grid-template-columns:minmax(0,7em) 6em minmax(0,1fr) auto;gap:6px;align-items:center}.opr .lnk{color:var(--ink);font-size:14px}
+@media(max-width:600px){.opr{grid-template-columns:minmax(0,1fr) 6em auto}.opr input:nth-of-type(2){grid-column:1/-1;grid-row:2}}
+.subh{font-size:18px;margin:22px 0 4px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}.cgrid .card{padding:12px 14px}.cgrid .v{font-size:26px}
+@media(max-width:600px){.row.mrow{grid-template-columns:12px minmax(0,1fr) 4.8em 44px 40px;column-gap:6px}.cgrid{grid-template-columns:1fr;gap:8px}.cgrid .card{padding:10px 14px}.cgrid .v{font-size:22px}}
+@media(max-width:380px){#nav a{padding:6px 4px;font-size:12px;letter-spacing:-.5px}}
 </style>
 <header class="top"><div class="brand big">Mis finanzas</div><div class="hr"><span id="status" class="st"></span><button id="sync" class="btn sm" type="button" hidden>Actualizar</button><a class="btn sm" id="ajl" href="#ajustes" hidden>Ajustes</a></div></header>
-<nav id="nav" aria-label="Secciones"><a href="#resumen">Inicio</a><a href="#hogar">Hogar</a><a href="#plan">Plan</a><a href="#mes">Mes</a><a href="#compras">Compras</a><a href="#metas">Metas</a><a href="#deudas">Deudas</a></nav>
+<nav id="nav" aria-label="Secciones"><a href="#resumen">Inicio</a><a href="#hogar">Hogar</a><a href="#plan">Plan</a><a href="#mes">Mes</a><a href="#compras">Compras</a><a href="#comidas">Comidas</a><a href="#metas">Metas</a><a href="#deudas">Deudas</a></nav>
 
 <style>
 .huge{font-size:clamp(64px,16vw,132px);letter-spacing:-1px}
@@ -132,22 +145,29 @@ textarea{min-height:90px;margin-top:10px}
    2) DEF: valores con los que arranca una hoja vacía.
       Todo se puede cambiar después en la app (pestaña Ajustes) o en tu Google Sheet. */
 const API_URL='https://script.google.com/macros/s/AKfycbwwbOFvCVHN-7XiEtZ-eHuYn19duAWg_L7IvSPsP0QcoOlqGdJeW1TKbm0gZPQ74-P2/exec';
-const DEF={v:4,ahorroPct:0,
+const DEF={v:5,ahorroPct:0,
  ajustes:{titulo:'Mis finanzas',moneda:'USD',color:'#ff4a1c',umbralTj:30,diasMes:30},
  // Método de 5 cuentas: % del sueldo de cada persona. Deben sumar 100. Tipo: Gasto o Ahorro.
  cuentas:[{n:'Gastos fijos',pct:50,tipo:'Gasto'},{n:'Día a día',pct:20,tipo:'Gasto'},{n:'Emergencias',pct:10,tipo:'Ahorro'},{n:'Metas',pct:10,tipo:'Ahorro'},{n:'Gustos',pct:10,tipo:'Gasto'}],
  personas:[{n:'Álvaro'},{n:'Sofi'}],
  // Cada categoría dice de qué cuenta sale su gasto
- categorias:[['Casa','Gastos fijos'],['Servicios básicos','Gastos fijos'],['Deudas','Gastos fijos'],['Suscripciones','Gastos fijos'],['Gastos anuales','Gastos fijos',true],['Comida','Día a día'],['Bebé','Día a día'],['Familia','Día a día'],['Transporte','Día a día'],['Salud','Día a día'],['Cuidado personal','Día a día'],['Otros','Día a día'],['Limpieza','Día a día'],['Entretenimiento','Gustos'],['Antojos','Gustos'],['Viajes','Gustos'],['Educación y cultura','Gustos']].map(([n,b,anual])=>({n,b,anual:!!anual})),
+ categorias:[['Casa','Gastos fijos'],['Servicios básicos','Gastos fijos'],['Deudas','Gastos fijos'],['Suscripciones','Gastos fijos'],['Gastos anuales','Gastos fijos',true],['Comida','Día a día'],['Bebé','Día a día'],['Familia','Día a día'],['Transporte','Día a día'],['Salud','Día a día'],['Cuidado personal','Día a día'],['Otros','Día a día'],['Limpieza','Día a día'],['Entretenimiento','Gustos'],['Antojos','Gustos'],['Comida afuera','Gustos'],['Comida a domicilio','Gustos'],['Viajes','Gustos'],['Educación y cultura','Gustos']].map(([n,b,anual])=>({n,b,anual:!!anual})),
  reflexiones:[],
  compras:[],
+ // Dónde compras: sirve para la lista de compras y para tus gastos
+ lugares:[{n:'Supermaxi'},{n:'Tuti'},{n:'Tienda'},{n:'Mercado'}],
+ // Comidas: cada tipo dice en qué categoría se anota su gasto ('' = no se anota)
+ tiposComida:[{n:'Hice en casa',cat:''},{n:'Comí afuera',cat:'Comida afuera'},{n:'Pedí a domicilio',cat:'Comida a domicilio'}],
+ momentos:[{n:'Desayuno'},{n:'Almuerzo'},{n:'Merienda'},{n:'Entre comidas'}],
+ comidas:[],
  metodos:[{n:'Efectivo',tj:false},{n:'Tarjeta',tj:true},{n:'Transferencia',tj:false}],
  ingresos:[],gastos:[],metas:[{n:'Fondo para emergencias',a:0,meses:12,tasa:0,meta:0}],tarjetas:[],creditos:[],activos:[],
  sim:{monto:30000,tasa:25,meses:12,com:1.5,extra:0}};
 /* ============================================================= */
 
-// Lista de Supermaxi (precios del 15/12/2026, Megamaxi 6 de Diciembre). Puedes cambiarla aquí o en la app.
-const LISTA=[{"s": "Limpieza", "n": "Esponjas para lavar", "d": "Esponja lavavajilla BON BRIL x3", "cant": 2, "pr": 1.08, "cat": "Limpieza", "ok": false, "nota": ""}, {"s": "Limpieza", "n": "Papel aluminio", "d": "Papel aluminio SIMPLY DONE 10 m", "cant": 1, "pr": 2.69, "cat": "Limpieza", "ok": false, "nota": "precio normal"}, {"s": "Bebidas", "n": "Galones de agua", "d": "Agua sin gas ALL NATURAL 6 L", "cant": 20, "pr": 1.6, "cat": "Comida", "ok": false, "nota": "4 L al día para beber y cocinar; el galón de 3,785 L cuesta $1,22"}, {"s": "Despensa", "n": "Atún", "d": "Atún lomitos en agua SUPERMAXI 180 g", "cant": 8, "pr": 1.1, "cat": "Comida", "ok": false, "nota": "2 por semana"}, {"s": "Despensa", "n": "Sardina", "d": "Sardina en salsa de tomate REAL 425 g", "cant": 4, "pr": 2.0, "cat": "Comida", "ok": false, "nota": "1 por semana"}, {"s": "Despensa", "n": "Tallarín", "d": "Tallarín de trigo CAYAMBE 400 g", "cant": 6, "pr": 0.89, "cat": "Comida", "ok": false, "nota": ""}, {"s": "Panadería", "n": "Rapiditos", "d": "", "cant": 4, "pr": 0, "cat": "Comida", "ok": false, "nota": "No apareció en supermaxi.com"}, {"s": "Snacks", "n": "Canguil", "d": "Canguil amarillo SUPERMAXI 1 kg", "cant": 1, "pr": 1.01, "cat": "Antojos", "ok": false, "nota": ""}, {"s": "Despensa", "n": "Arroz", "d": "Arroz envejecido LIRA'S EXPRESS 11,34 kg", "cant": 1, "pr": 16.46, "cat": "Comida", "ok": false, "nota": "75 g crudos por persona al día"}, {"s": "Despensa", "n": "Sopa de letras", "d": "", "cant": 4, "pr": 0, "cat": "Comida", "ok": false, "nota": "No apareció en supermaxi.com"}, {"s": "Despensa", "n": "Aceite", "d": "Aceite vegetal SUPERMAXI funda 1 L", "cant": 3, "pr": 1.89, "cat": "Comida", "ok": false, "nota": ""}, {"s": "Lácteos", "n": "Mantequilla", "d": "Mantequilla sin sal NUTRI 250 g", "cant": 2, "pr": 2.7, "cat": "Comida", "ok": false, "nota": "precio normal"}, {"s": "Despensa", "n": "Canela", "d": "Canela en rama LA ORIGINAL 30 g", "cant": 1, "pr": 0.95, "cat": "Comida", "ok": false, "nota": "precio normal"}, {"s": "Despensa", "n": "Sal", "d": "Sal yodada y fluorada LA ORIGINAL 2 kg", "cant": 1, "pr": 0.71, "cat": "Comida", "ok": false, "nota": "alcanza para más de 1 mes"}, {"s": "Salsas", "n": "Mostaza", "d": "Mostaza clásica LOS ANDES 370 g", "cant": 1, "pr": 1.91, "cat": "Comida", "ok": false, "nota": ""}, {"s": "Salsas", "n": "Mayonesa", "d": "Mayonesa natural LOS ANDES 900 g", "cant": 1, "pr": 4.2, "cat": "Comida", "ok": false, "nota": ""}, {"s": "Salsas", "n": "Vinagre", "d": "Vinagre blanco SUPERMAXI 500 ml", "cant": 1, "pr": 0.85, "cat": "Comida", "ok": false, "nota": "precio normal"}, {"s": "Salsas", "n": "Salsa de tomate", "d": "Salsa de tomate ALACENA 200 g", "cant": 2, "pr": 0.84, "cat": "Comida", "ok": false, "nota": ""}, {"s": "Salsas", "n": "Salsa de nachos", "d": "", "cant": 1, "pr": 0, "cat": "Antojos", "ok": false, "nota": "No apareció en supermaxi.com"}, {"s": "Bebidas", "n": "Gaseosa", "d": "Coca-Cola + Fanta pack 3,05 L + 3 L", "cant": 2, "pr": 5.03, "cat": "Antojos", "ok": false, "nota": "Tropical 3,785 L cuesta $1,91"}, {"s": "Snacks", "n": "Dulces frutas", "d": "Gomitas sabor a frutas RONNIE 500 g", "cant": 1, "pr": 2.63, "cat": "Antojos", "ok": false, "nota": "¿eran gomitas?"}, {"s": "Snacks", "n": "Chocolate", "d": "Chocolate MANICHO 150 g", "cant": 2, "pr": 2.3, "cat": "Antojos", "ok": false, "nota": ""}, {"s": "Despensa", "n": "Harina", "d": "Harina sin polvo de hornear SUPERMAXI 1 kg", "cant": 1, "pr": 1.61, "cat": "Comida", "ok": false, "nota": ""}, {"s": "Despensa", "n": "Duraznos", "d": "", "cant": 2, "pr": 0, "cat": "Comida", "ok": false, "nota": "No apareció en supermaxi.com"}, {"s": "Bebidas", "n": "Jugo de naranja", "d": "Néctar de naranja TRÜ 1 L", "cant": 8, "pr": 1.38, "cat": "Comida", "ok": false, "nota": "jugo 100 % CITRIC 1 L: $2,18"}, {"s": "Snacks", "n": "Galletas", "d": "Galletas vainilla VALUE 507 165 g", "cant": 8, "pr": 0.69, "cat": "Antojos", "ok": false, "nota": ""}, {"s": "Despensa", "n": "Zucaritas", "d": "Zucaritas 610 g", "cant": 2, "pr": 4.73, "cat": "Comida", "ok": false, "nota": ""}, {"s": "Congelados", "n": "Nuggets", "d": "Nuggets de pollo SUPERMAXI 315 g", "cant": 3, "pr": 3.45, "cat": "Comida", "ok": false, "nota": ""}, {"s": "Panadería", "n": "Supan", "d": "Pan blanco sin corteza SUPÁN 450 g", "cant": 8, "pr": 1.94, "cat": "Comida", "ok": false, "nota": "pan sanduchero SUPERMAXI 800 g: $1,85"}, {"s": "Congelados", "n": "Empanadas de verde", "d": "", "cant": 2, "pr": 0, "cat": "Comida", "ok": false, "nota": "No apareció en supermaxi.com"}, {"s": "Lácteos", "n": "Yogurt", "d": "Yogurt bebible natural KIOSKO 900 g", "cant": 8, "pr": 1.21, "cat": "Comida", "ok": false, "nota": ""}, {"s": "Lácteos", "n": "Leche de sabores", "d": "Leche chocolatada TONI 1 L", "cant": 4, "pr": 1.94, "cat": "Comida", "ok": false, "nota": "edición navideña"}, {"s": "Despensa", "n": "Bolsitas de té", "d": "Té BIGELOW (solo aparecieron cajas Bigelow)", "cant": 1, "pr": 3.45, "cat": "Comida", "ok": false, "nota": "hay marcas más baratas que no vi"}, {"s": "Aseo personal", "n": "Shampoo", "d": "Shampoo con biotina GAMA 350 ml", "cant": 2, "pr": 4.49, "cat": "Cuidado personal", "ok": false, "nota": ""}, {"s": "Aseo personal", "n": "Desodorante", "d": "Desodorante aerosol NIVEA 150 ml", "cant": 3, "pr": 4.4, "cat": "Cuidado personal", "ok": false, "nota": ""}];
+// Lista de compras sugerida para 5 personas (precios de supermaxi.com y tuti.com.ec, diciembre de 2026).
+// l = dónde comprar; op = precio y producto en otros lugares. Puedes cambiarla aquí o en la app.
+const LISTA=[{"s": "Limpieza", "n": "Esponjas para lavar", "d": "Esponja lavavajilla BON BRIL x3", "cant": 2, "pr": 1.08, "cat": "Limpieza", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 0.87, "d": "Esponja mixta LIMPEX (6 unidades)"}}}, {"s": "Limpieza", "n": "Papel aluminio", "d": "Papel aluminio SIMPLY DONE 10 m", "cant": 1, "pr": 2.69, "cat": "Limpieza", "ok": false, "nota": "precio normal", "l": "Supermaxi", "op": {"Tuti": {"pr": 0.89, "d": "Papel aluminio KASÚ 10 m"}}}, {"s": "Bebidas", "n": "Galones de agua", "d": "Agua mineral sin gas TESALIA 6 L", "cant": 5, "pr": 1.45, "cat": "Comida", "ok": false, "nota": "5 galones al mes", "l": "Supermaxi", "op": {}}, {"s": "Bebidas", "n": "Güitig", "d": "Agua mineral con gas GÜITIG 3 L (botella sola)", "cant": 9, "pr": 1.4, "cat": "Comida", "ok": false, "nota": "2 por semana. La botella sola sale más barata que el pack 2 x 3 L ($3,53)", "l": "Supermaxi", "op": {}}, {"s": "Despensa", "n": "Atún", "d": "Atún lomitos en agua SUPERMAXI 180 g", "cant": 8, "pr": 1.1, "cat": "Comida", "ok": false, "nota": "2 por semana", "l": "Supermaxi", "op": {"Tuti": {"pr": 0.95, "d": "Atún en agua KING OF THE SEA 180 g"}}}, {"s": "Despensa", "n": "Sardina", "d": "Sardina en salsa de tomate REAL 425 g", "cant": 4, "pr": 2.0, "cat": "Comida", "ok": false, "nota": "1 por semana", "l": "Supermaxi", "op": {"Tuti": {"pr": 1.15, "d": "Sardinas KING OF THE SEA 425 g"}}}, {"s": "Despensa", "n": "Tallarín", "d": "Tallarín de trigo CAYAMBE 400 g", "cant": 6, "pr": 0.89, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 0.44, "d": "Spaghetti MACCHERON 400 g (precio estimado)"}}}, {"s": "Panadería", "n": "Rapiditos", "d": "Tortillas Rapiditas clásicas BIMBO 400 g", "cant": 4, "pr": 2.95, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 1.61, "d": "Tortillas LA TAHONERA 320 g (5 al mes)"}}}, {"s": "Snacks", "n": "Canguil", "d": "Canguil amarillo SUPERMAXI 1 kg", "cant": 1, "pr": 1.01, "cat": "Antojos", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 1.1, "d": "Canguil LA QUINTA BONITA 500 g x2"}}}, {"s": "Despensa", "n": "Arroz", "d": "Arroz envejecido LIRA'S EXPRESS 11,34 kg", "cant": 1, "pr": 16.46, "cat": "Comida", "ok": false, "nota": "75 g crudos por persona al día", "l": "Supermaxi", "op": {"Tuti": {"pr": 10.58, "d": "Arroz LA QUINTA BONITA 20 lb + 2 kg (no es envejecido)"}}}, {"s": "Despensa", "n": "Sopa de letras", "d": "Fideo de letras PACA 400 g", "cant": 4, "pr": 1.08, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {}}, {"s": "Despensa", "n": "Aceite", "d": "Aceite vegetal SUPERMAXI funda 1 L", "cant": 3, "pr": 1.89, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 1.85, "d": "Aceite vegetal GUTTI 1 L"}}}, {"s": "Lácteos", "n": "Mantequilla", "d": "Mantequilla sin sal NUTRI 250 g", "cant": 2, "pr": 2.7, "cat": "Comida", "ok": false, "nota": "precio normal", "l": "Supermaxi", "op": {"Tuti": {"pr": 1.9, "d": "Mantequilla EL HACENDADO 125 g x2 (con sal)"}}}, {"s": "Despensa", "n": "Canela", "d": "Canela en rama LA ORIGINAL 30 g", "cant": 1, "pr": 0.95, "cat": "Comida", "ok": false, "nota": "precio normal", "l": "Supermaxi", "op": {"Tuti": {"pr": 0.9, "d": "Canela COCINA RICO 10 g x3"}}}, {"s": "Despensa", "n": "Sal", "d": "Sal yodada y fluorada LA ORIGINAL 2 kg", "cant": 1, "pr": 0.71, "cat": "Comida", "ok": false, "nota": "alcanza para más de 1 mes", "l": "Supermaxi", "op": {"Tuti": {"pr": 0.58, "d": "Sal DON ANTONIO 1 kg x2"}}}, {"s": "Salsas", "n": "Mostaza", "d": "Mostaza clásica LOS ANDES 370 g", "cant": 1, "pr": 1.91, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {}}, {"s": "Salsas", "n": "Mayonesa", "d": "Mayonesa natural LOS ANDES 900 g", "cant": 1, "pr": 4.2, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {}}, {"s": "Salsas", "n": "Vinagre", "d": "Vinagre blanco SUPERMAXI 500 ml", "cant": 1, "pr": 0.85, "cat": "Comida", "ok": false, "nota": "precio normal", "l": "Supermaxi", "op": {"Tuti": {"pr": 0.45, "d": "Vinagre COCINA RICO 500 ml"}}}, {"s": "Salsas", "n": "Salsa de tomate", "d": "Salsa de tomate ALACENA 200 g", "cant": 2, "pr": 0.84, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 0.59, "d": "Salsa de tomate RICHE 200 g"}}}, {"s": "Salsas", "n": "Salsa de nachos", "d": "Dip de queso con pimientos McCORMICK 220 g", "cant": 1, "pr": 3.04, "cat": "Antojos", "ok": false, "nota": "oferta; precio normal $3,58", "l": "Supermaxi", "op": {"Tuti": {"pr": 1.39, "d": "Salsa sabor a queso RICHE 200 g"}}}, {"s": "Bebidas", "n": "Gaseosa", "d": "Coca-Cola + Fanta pack 3,05 L + 3 L", "cant": 2, "pr": 5.03, "cat": "Antojos", "ok": false, "nota": "Tropical 3,785 L cuesta $1,91", "l": "Supermaxi", "op": {}}, {"s": "Snacks", "n": "Dulces frutas", "d": "Gomitas sabor a frutas RONNIE 500 g", "cant": 1, "pr": 2.63, "cat": "Antojos", "ok": false, "nota": "¿eran gomitas?", "l": "Supermaxi", "op": {}}, {"s": "Snacks", "n": "Chocolate", "d": "Chocolate MANICHO 150 g", "cant": 2, "pr": 2.3, "cat": "Antojos", "ok": false, "nota": "", "l": "Supermaxi", "op": {}}, {"s": "Despensa", "n": "Harina", "d": "Harina sin polvo de hornear SUPERMAXI 1 kg", "cant": 1, "pr": 1.61, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 1.1, "d": "Harina MAZALI 500 g x2 (con polvo de hornear)"}}}, {"s": "Despensa", "n": "Duraznos", "d": "Durazno en mitades LOS ANDES 820 g", "cant": 2, "pr": 2.5, "cat": "Comida", "ok": false, "nota": "oferta hasta el 21-12-2026; precio normal $3,13", "l": "Supermaxi", "op": {"Tuti": {"pr": 2.09, "d": "Duraznos MONTEVERDE 820 g"}}}, {"s": "Bebidas", "n": "Jugo de naranja", "d": "Néctar de naranja TRÜ 1 L", "cant": 8, "pr": 1.38, "cat": "Comida", "ok": false, "nota": "jugo 100 % CITRIC 1 L: $2,18", "l": "Supermaxi", "op": {"Tuti": {"pr": 1.09, "d": "Néctar de naranja YIUSS 1 L"}}}, {"s": "Snacks", "n": "Galletas", "d": "Galletas vainilla VALUE 507 165 g", "cant": 8, "pr": 0.69, "cat": "Antojos", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 0.57, "d": "Galletas animalitos COOKIE TIME 380 g (4 al mes)"}}}, {"s": "Despensa", "n": "Zucaritas", "d": "Zucaritas 610 g", "cant": 2, "pr": 4.73, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 2.78, "d": "Cereal MUKY 350 g (4 al mes)"}}}, {"s": "Congelados", "n": "Nuggets", "d": "Nuggets de pollo SUPERMAXI 315 g", "cant": 3, "pr": 3.45, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 2.52, "d": "Nuggets VOILÀ 250 g (4 al mes)"}}}, {"s": "Panadería", "n": "Supan", "d": "Pan blanco sin corteza SUPÁN 450 g", "cant": 8, "pr": 1.94, "cat": "Comida", "ok": false, "nota": "pan sanduchero SUPERMAXI 800 g: $1,85", "l": "Supermaxi", "op": {"Tuti": {"pr": 0.79, "d": "Pan de molde LA TAHONERA 550 g (con corteza)"}}}, {"s": "Congelados", "n": "Empanadas de verde", "d": "Empanadas de verde con mozzarella PRODUCTOS DEL CHEF x10", "cant": 2, "pr": 3.17, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {}}, {"s": "Lácteos", "n": "Yogurt", "d": "Yogurt bebible natural KIOSKO 900 g", "cant": 8, "pr": 1.21, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 1.29, "d": "Yogurt natural LAITERI 950 g"}}}, {"s": "Lácteos", "n": "Leche de sabores", "d": "Leche chocolatada TONI 1 L", "cant": 4, "pr": 1.94, "cat": "Comida", "ok": false, "nota": "edición navideña", "l": "Supermaxi", "op": {"Tuti": {"pr": 1.35, "d": "Leche chocolate EL HACENDADO 1 L"}}}, {"s": "Despensa", "n": "Bolsitas de té", "d": "Té BIGELOW (solo aparecieron cajas Bigelow)", "cant": 1, "pr": 3.45, "cat": "Comida", "ok": false, "nota": "hay marcas más baratas que no vi", "l": "Supermaxi", "op": {"Tuti": {"pr": 0.65, "d": "Té de manzanilla MONTEROSA 25 u"}}}, {"s": "Aseo personal", "n": "Shampoo", "d": "Shampoo con biotina GAMA 350 ml", "cant": 2, "pr": 4.49, "cat": "Cuidado personal", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 1.39, "d": "Shampoo OLENKA 400 ml"}}}, {"s": "Aseo personal", "n": "Desodorante", "d": "Desodorante aerosol NIVEA 150 ml", "cant": 3, "pr": 4.4, "cat": "Cuidado personal", "ok": false, "nota": "", "l": "Supermaxi", "op": {"Tuti": {"pr": 1.75, "d": "Desodorante aerosol PLIÉ 150 ml"}}}, {"s": "Lácteos", "n": "Huevos", "d": "Huevos medianos LA ORIGINAL x30", "cant": 4, "pr": 4.49, "cat": "Comida", "ok": false, "nota": "1 huevo por adulto al día", "l": "Supermaxi", "op": {}}, {"s": "Carnes", "n": "Pollo", "d": "Pechuga de pollo sin piel SUPERMAXI (kg)", "cant": 4, "pr": 7.37, "cat": "Comida", "ok": false, "nota": "precio por kilo; unas 10 comidas de pollo al mes", "l": "Supermaxi", "op": {}}, {"s": "Carnes", "n": "Carne de res", "d": "Carne molida de res 14-15% SUPERCARNES (kg)", "cant": 2, "pr": 4.87, "cat": "Comida", "ok": false, "nota": "precio por kilo; precio web de hace más de 1 año", "l": "Supermaxi", "op": {}}, {"s": "Despensa", "n": "Lenteja", "d": "Lenteja natural SUPERMAXI funda", "cant": 4, "pr": 1.23, "cat": "Comida", "ok": false, "nota": "1 por semana; precio web de hace 1 año", "l": "Supermaxi", "op": {}}, {"s": "Despensa", "n": "Fréjol", "d": "Fréjol negro EL ARTESANAL 500 g", "cant": 4, "pr": 0.95, "cat": "Comida", "ok": false, "nota": "1 por semana", "l": "Supermaxi", "op": {}}, {"s": "Lácteos", "n": "Leche", "d": "Leche entera funda LA ORIGINAL 900 ml", "cant": 24, "pr": 0.81, "cat": "Comida", "ok": false, "nota": "6 por semana; precio web de hace 1 año", "l": "Supermaxi", "op": {}}, {"s": "Lácteos", "n": "Queso fresco", "d": "Queso fresco REYQUESO 450 g", "cant": 4, "pr": 3.3, "cat": "Comida", "ok": false, "nota": "oferta hasta el 28-12-2026; precio normal $3,88", "l": "Supermaxi", "op": {}}, {"s": "Frutas y verduras", "n": "Papa", "d": "Papa chola gruesa KANPU 3 kg", "cant": 3, "pr": 3.78, "cat": "Comida", "ok": false, "nota": "precio web de hace 1 año", "l": "Supermaxi", "op": {}}, {"s": "Frutas y verduras", "n": "Tomate", "d": "Tomate riñón LA ORIGINAL 1,1 kg", "cant": 4, "pr": 0.99, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {}}, {"s": "Frutas y verduras", "n": "Cebolla", "d": "Cebolla paiteña roja LA ORIGINAL 1,2 kg", "cant": 3, "pr": 0.99, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {}}, {"s": "Frutas y verduras", "n": "Zanahoria", "d": "Zanahoria amarilla LA ORIGINAL 1,5 kg", "cant": 3, "pr": 0.49, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {}}, {"s": "Frutas y verduras", "n": "Brócoli", "d": "Brócoli fresco LA ORIGINAL 450 g", "cant": 4, "pr": 0.99, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {}}, {"s": "Frutas y verduras", "n": "Zuquini", "d": "Zuquini verde LA ORIGINAL 1 kg", "cant": 2, "pr": 0.49, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {}}, {"s": "Frutas y verduras", "n": "Lechuga", "d": "Lechuga crespa ECUAVERDURAS 200 g", "cant": 4, "pr": 0.67, "cat": "Comida", "ok": false, "nota": "precio normal", "l": "Supermaxi", "op": {}}, {"s": "Frutas y verduras", "n": "Acelga", "d": "Acelga LA ORIGINAL 400 g", "cant": 4, "pr": 0.49, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {}}, {"s": "Frutas y verduras", "n": "Aguacate", "d": "Aguacate de la costa al peso (kg)", "cant": 2, "pr": 2.1, "cat": "Comida", "ok": false, "nota": "precio por kilo", "l": "Supermaxi", "op": {}}, {"s": "Frutas y verduras", "n": "Naranja", "d": "Naranja LA ORIGINAL 1,2 kg", "cant": 8, "pr": 0.99, "cat": "Comida", "ok": false, "nota": "para jugo natural", "l": "Supermaxi", "op": {}}, {"s": "Frutas y verduras", "n": "Manzana", "d": "Manzana roja LA ORIGINAL 450 g", "cant": 8, "pr": 0.99, "cat": "Comida", "ok": false, "nota": "", "l": "Supermaxi", "op": {}}, {"s": "Frutas y verduras", "n": "Guineo", "d": "Guineo (kg)", "cant": 6, "pr": 0, "cat": "Comida", "ok": false, "nota": "no encontré el precio en la web", "l": "Supermaxi", "op": {}}, {"s": "Bebé", "n": "Pañales", "d": "Pañales recién nacido HUGGIES Natural Care x50", "cant": 5, "pr": 8.46, "cat": "Bebé", "ok": false, "nota": "cuando nazca el bebé; unos 8 al día", "l": "Supermaxi", "op": {}}, {"s": "Bebé", "n": "Pañitos húmedos", "d": "Pañitos húmedos recién nacido HUGGIES x48", "cant": 4, "pr": 2.79, "cat": "Bebé", "ok": false, "nota": "cuando nazca el bebé", "l": "Supermaxi", "op": {}}];
 const g=(cat,n,m,f,h)=>({cat,n,m,f:!!f,h:!!h});
 const SEED=Object.assign(JSON.parse(JSON.stringify(DEF)),{
  ingresos:[{n:'Sueldo Álvaro',m:719,t:'Fijo',p:'Álvaro'},{n:'Sueldo Sofi',m:945,t:'Fijo',p:'Sofi'}],
@@ -160,9 +180,9 @@ const SEED=Object.assign(JSON.parse(JSON.stringify(DEF)),{
  tarjetas:[{n:'Tarjeta',saldo:600,linea:2000,total:false}]});
 SEED.compras=JSON.parse(JSON.stringify(LISTA));
 
-const VIEWS=['resumen','hogar','plan','mes','compras','metas','deudas','ajustes'];
-const BGUESS={Casa:'Gastos fijos','Servicios básicos':'Gastos fijos',Deudas:'Gastos fijos',Suscripciones:'Gastos fijos','Gastos anuales':'Gastos fijos',Entretenimiento:'Gustos',Antojos:'Gustos',Limpieza:'Día a día',Viajes:'Gustos','Educación y cultura':'Gustos'};
-const CDESC={'Gastos fijos':'Lo que pagas igual cada mes: arriendo, servicios, internet, cuotas de deudas, suscripciones.','Día a día':'Supermercado, transporte, farmacia y aseo.','Emergencias':'Fondo para imprevistos. Solo se usa en una emergencia. Va a una cuenta sin tarjeta.','Metas':'Bebé y otras metas con fecha. También en una cuenta sin tarjeta.','Gustos':'Salidas, antojos, gaseosas, dulces y regalos.'};
+const VIEWS=['resumen','hogar','plan','mes','compras','comidas','metas','deudas','ajustes'];
+const BGUESS={Casa:'Gastos fijos','Servicios básicos':'Gastos fijos',Deudas:'Gastos fijos',Suscripciones:'Gastos fijos','Gastos anuales':'Gastos fijos',Entretenimiento:'Gustos',Antojos:'Gustos','Comida afuera':'Gustos','Comida a domicilio':'Gustos',Limpieza:'Día a día',Viajes:'Gustos','Educación y cultura':'Gustos'};
+const CDESC={'Gastos fijos':'Lo que pagas igual cada mes: arriendo, servicios, internet, cuotas de deudas, suscripciones.','Día a día':'Supermercado, transporte, farmacia y aseo.','Emergencias':'Fondo para imprevistos. Solo se usa en una emergencia. Va a una cuenta sin tarjeta.','Metas':'Bebé y otras metas con fecha. También en una cuenta sin tarjeta.','Gustos':'Salidas, comer afuera, comida a domicilio, antojos, gaseosas, dulces y regalos.'};
 // [pestaña, lista, títulos, campos, tipos] — t texto, n número, b Sí/No, m mes
 const TABLAS=[['Personas','personas',['Nombre'],['n'],['t']],
  ['Cuentas','cuentas',['Cuenta','%','Tipo'],['n','pct','tipo'],['t','n','t']],
@@ -174,9 +194,13 @@ const TABLAS=[['Personas','personas',['Nombre'],['n'],['t']],
  ['Tarjetas','tarjetas',['Tarjeta','Saldo','Línea de crédito','Paga el total'],['n','saldo','linea','total'],['t','n','n','b']],
  ['Creditos','creditos',['Tipo','Deuda inicial','Deuda actual','Cuota mensual'],['n','ini','act','cuota'],['t','n','n','n']],
  ['Activos','activos',['Bien','Valor actual'],['n','v'],['t','n']],
- ['Compras','compras',['Sección','Producto','Marca y tamaño','Cantidad al mes','Precio','Categoría','Comprado','Nota'],['s','n','d','cant','pr','cat','ok','nota'],['t','t','t','n','n','t','b','t']],
+ ['Compras','compras',['Sección','Producto','Marca y tamaño','Cantidad al mes','Precio','Categoría','Comprado','Nota','Dónde comprar','Otros lugares'],['s','n','d','cant','pr','cat','ok','nota','l','alt'],['t','t','t','n','n','t','b','t','t','t']],
+ ['Lugares','lugares',['Lugar'],['n'],['t']],
+ ['Comidas','comidas',['ID','Fecha','Momento','Tipo','Qué comimos','Dónde','Personas','Costo','Método','Gasto anotado','Nota'],['id','f','mo','t','q','lu','np','m','met','mov','nota'],['t','d','t','t','t','t','n','n','t','t','t']],
+ ['TiposComida','tiposComida',['Tipo de comida','Categoría de gasto'],['n','cat'],['t','t']],
+ ['Momentos','momentos',['Momento'],['n'],['t']],
  ['Reflexiones','reflexiones',['Mes','¿Cómo podemos mejorar?'],['mes','nota'],['m','t']]];
-const MOVT=[['ID','Fecha','Categoría','Concepto','Monto','Método','Tarjeta','Pagado desde'],['id','f','cat','c','m','met','tj','q'],['t','d','t','t','n','t','t','t']];
+const MOVT=[['ID','Fecha','Categoría','Concepto','Monto','Método','Tarjeta','Pagado desde','Lugar'],['id','f','cat','c','m','met','tj','q','lu'],['t','d','t','t','n','t','t','t','t']];
 const XLSX_URL='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
 const LK='misfinanzas-gs';
 const $=s=>document.querySelector(s);
@@ -191,7 +215,7 @@ const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const curYM=ymd(new Date()).slice(0,7);
 const mesNom=k=>{const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('es-EC',{month:'long',year:'numeric'})};
-const NUMK=new Set(['m','a','meses','tasa','meta','saldo','linea','ini','act','cuota','v','monto','com','extra','ahorroPct','umbralTj','diasMes','pct','cant','pr']);
+const NUMK=new Set(['m','a','meses','tasa','meta','saldo','linea','ini','act','cuota','v','monto','com','extra','ahorroPct','umbralTj','diasMes','pct','cant','pr','np']);
 const cats=()=>S.categorias.map(c=>c.n);
 const esTj=n=>!!(S.metodos.find(x=>x.n===n)||{}).tj;
 const pnames=()=>S.personas.map(p=>p.n);
@@ -199,6 +223,26 @@ const ctas=()=>S.cuentas.map(c=>c.n);
 const ctasAh=()=>S.cuentas.filter(c=>c.tipo==='Ahorro').map(c=>c.n);
 const cuentas=()=>ctas().concat(pnames());
 const pf=p=>String(Math.round((+p||0)*10)/10).replace('.',',')+' %';
+const lugs=()=>S.lugares.map(x=>x.n);
+const limpiaLug=t=>String(t??'').replace(/[:;·]/g,' ').replace(/\s+/g,' ').trim();
+// "Otros lugares" en la hoja: "Tuti: 0.95 · Atún KING OF THE SEA; Tienda: 1.20"
+function parseAlt(t){const o={};String(t??'').split(';').map(x=>x.trim()).filter(Boolean).forEach(x=>{const i=x.indexOf(':');if(i<1)return;const k=limpiaLug(x.slice(0,i)),r=x.slice(i+1),j=r.indexOf('·'),p=num(j<0?r:r.slice(0,j)),d=j<0?'':r.slice(j+1).trim();if(k&&(p>0||d))o[k]={pr:p,d}});return o}
+function altTxt(op){return Object.entries(op||{}).filter(([k,v])=>k&&v&&(+v.pr>0||v.d)).map(([k,v])=>k+': '+(+v.pr>0?(+v.pr).toFixed(2):'')+(v.d?' · '+String(v.d).replace(/[;·]/g,','):'')).join('; ')}
+// Lo que se manda a la hoja: igual que S, con "Otros lugares" como texto
+function outPlan(){const P=clone(S);P.compras.forEach(x=>{x.alt=altTxt(x.op)});return P}
+// El lugar más barato que conoces para un producto
+function mejor(x){let b={l:x.l,pr:+x.pr||0};Object.entries(x.op||{}).forEach(([k,v])=>{if(+v.pr>0&&(b.pr<=0||+v.pr<b.pr-1e-9))b={l:k,pr:+v.pr}});return b}
+// Cambia dónde compras un producto: guarda el precio de antes y usa el del lugar nuevo si lo tienes
+function cambiarLugar(x,nl){if(!x||!nl||nl===x.l)return;const o=x.op||(x.op={});if(+x.pr>0||x.d)o[x.l]={pr:+x.pr||0,d:x.d||''};const t=o[nl];if(t){if(+t.pr>0)x.pr=+t.pr;if(t.d)x.d=t.d;delete o[nl]}x.l=nl}
+const tipoCom=n=>S.tiposComida.find(t=>t.n===n);
+function catDeComida(c){const t=tipoCom(c.t);return t&&t.cat?t.cat:(cats().includes('Comida')?'Comida':cats()[0])}
+function movDeComida(c){const cat=catDeComida(c),b=(S.categorias.find(q=>q.n===cat)||{}).b||'Día a día',met=c.met||S.metodos[0].n;
+ return {id:c.mov,f:c.f,cat,c:[c.mo,c.q||c.t].filter(Boolean).join(': '),m:+c.m||0,met,tj:esTj(met)?((S.tarjetas[0]||{}).n||'Tarjeta'):'',q:b,lu:c.lu||''}}
+// Si la comida tiene un gasto en Mes, lo mantiene igual
+function syncCom(c){if(!c||!c.mov)return;
+ if(!(+c.m>0)){const id=c.mov;MOVS=MOVS.filter(m=>m.id!==id);enqueue({accion:'borrarMov',id});c.mov='';save();return}
+ const mv=movDeComida(c),i=MOVS.findIndex(m=>m.id===mv.id);if(i>-1)MOVS[i]=mv;else MOVS.push(mv);enqueue({accion:'editarMov',mov:mv})}
+function guessMo(){const n=S.momentos.map(m=>m.n),h=new Date().getHours(),i=h<11?0:h<16?1:2;return n[Math.min(i,n.length-1)]||''}
 
 let S=null,MOVS=[],view='resumen',ym=curYM,mode='cargando',clave='',hoja='',Q=[],editId=null;
 let pend=false,lastCat='',lastMet='',lastQ='Día a día';
@@ -207,7 +251,11 @@ F0=new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD',maximumFractio
 
 function norm(o){
  o=o&&typeof o==='object'?o:{};const r=Object.assign(clone(DEF),o);
- ['ingresos','gastos','metas','tarjetas','creditos','activos','categorias','metodos','personas','reflexiones','cuentas','compras'].forEach(k=>{if(!Array.isArray(r[k]))r[k]=[]});
+ ['ingresos','gastos','metas','tarjetas','creditos','activos','categorias','metodos','personas','reflexiones','cuentas','compras','lugares','comidas','tiposComida','momentos'].forEach(k=>{if(!Array.isArray(r[k]))r[k]=[]});
+ r.lugares=r.lugares.map(x=>({n:limpiaLug(x&&x.n)})).filter(x=>x.n);if(!r.lugares.length)r.lugares=clone(DEF.lugares);
+ r.tiposComida=r.tiposComida.filter(x=>x&&String(x.n||'').trim()).map(x=>({n:String(x.n).trim(),cat:String(x.cat||'').trim()}));if(!r.tiposComida.length)r.tiposComida=clone(DEF.tiposComida);
+ r.momentos=r.momentos.filter(x=>x&&String(x.n||'').trim()).map(x=>({n:String(x.n).trim()}));if(!r.momentos.length)r.momentos=clone(DEF.momentos);
+ r.comidas=r.comidas.filter(x=>x&&x.id&&/^\d{4}-\d{2}-\d{2}/.test(String(x.f))).map(x=>({id:String(x.id),f:String(x.f).slice(0,10),mo:String(x.mo||''),t:String(x.t||''),q:String(x.q||''),lu:String(x.lu||''),np:Math.max(1,Math.round(num(x.np)||1)),m:num(x.m),met:String(x.met||''),mov:String(x.mov||''),nota:String(x.nota||'')}));
  r.personas=r.personas.filter(x=>x&&String(x.n||'').trim());if(!r.personas.length)r.personas=clone(DEF.personas);
  r.ingresos.forEach(x=>{if(!x.p)x.p=r.personas[0].n});
  r.reflexiones=r.reflexiones.filter(x=>x&&x.mes).map(x=>({mes:String(x.mes).slice(0,7),nota:String(x.nota||'')}));
@@ -215,8 +263,13 @@ function norm(o){
  if(!r.categorias.length)r.categorias=clone(DEF.categorias);if(!r.metodos.length)r.metodos=clone(DEF.metodos);
  r.ajustes=Object.assign({},DEF.ajustes,o.ajustes||{});r.sim=Object.assign({},DEF.sim,o.sim||{});
  const names=new Set(r.categorias.map(c=>c.n));
- r.compras=r.compras.filter(x=>x&&String(x.n||'').trim()).map(x=>({s:String(x.s||'Otros'),n:String(x.n),d:String(x.d||''),cant:num(x.cant),pr:num(x.pr),cat:String(x.cat||'Comida'),ok:!!x.ok,nota:String(x.nota||'')}));
+ const l0=r.lugares[0].n;
+ r.compras=r.compras.filter(x=>x&&String(x.n||'').trim()).map(x=>{const l=limpiaLug(x.l)||l0,src=x.op&&typeof x.op==='object'&&!Array.isArray(x.op)?x.op:parseAlt(x.alt),op={};
+  Object.entries(src).forEach(([k,v])=>{k=limpiaLug(k);if(k&&k!==l&&v&&(num(v.pr)>0||v.d))op[k]={pr:num(v.pr),d:String(v.d||'')}});
+  return {s:String(x.s||'Otros'),n:String(x.n),d:String(x.d||''),cant:num(x.cant),pr:num(x.pr),cat:String(x.cat||'Comida'),ok:!!x.ok,nota:String(x.nota||''),l,op}});
+ const ln=new Set(r.lugares.map(x=>x.n));r.compras.forEach(x=>[x.l].concat(Object.keys(x.op)).forEach(k=>{if(!ln.has(k)){r.lugares.push({n:k});ln.add(k)}}));
  r.gastos.concat(r.compras).forEach(x=>{if(!x.cat)x.cat=r.categorias[r.categorias.length-1].n;if(!names.has(x.cat)){r.categorias.push({n:x.cat,anual:false});names.add(x.cat)}});
+ r.tiposComida.forEach(t=>{if(t.cat&&!names.has(t.cat)){r.categorias.push({n:t.cat,anual:false});names.add(t.cat)}});
  r.cuentas=r.cuentas.filter(c=>c&&String(c.n||'').trim()).map(c=>({n:String(c.n).trim(),pct:num(c.pct),tipo:/^ahorro$/i.test(String(c.tipo||'').trim())?'Ahorro':'Gasto'}));if(!r.cuentas.length)r.cuentas=clone(DEF.cuentas);
  const cn=r.cuentas.map(c=>c.n),ca=r.cuentas.filter(c=>c.tipo==='Ahorro').map(c=>c.n),dd=cn.includes('Día a día')?'Día a día':cn[0];
  r.categorias.forEach(c=>{if(!cn.includes(c.b))c.b=cn.includes(BGUESS[c.n])?BGUESS[c.n]:dd});
@@ -239,6 +292,7 @@ function calc(){
  r.pTot=sum(S.cuentas,c=>c.pct);
  r.csub=S.compras.map(x=>(+x.cant||0)*(+x.pr||0));r.cTot=sum(r.csub,x=>x);r.cMarc=sum(S.compras.filter(x=>x.ok),x=>(+x.cant||0)*(+x.pr||0));r.cFalta=r.cTot-r.cMarc;r.cSin=S.compras.filter(x=>!(+x.pr>0)).length;
  r.cCta={};S.compras.forEach((x,i)=>{const b=r.bOf[x.cat]||'Sin cuenta';r.cCta[b]=(r.cCta[b]||0)+r.csub[i]});
+ r.cLug={};r.cAhorro=0;S.compras.forEach((x,i)=>{r.cLug[x.l]=(r.cLug[x.l]||0)+r.csub[i];if(+x.pr>0){const b=mejor(x);r.cAhorro+=(+x.cant||0)*(+x.pr-b.pr)}});
  r.pers=S.personas.map(p=>({n:p.n,ing:sum(I.filter(i=>i.p===p.n),i=>i.m)}));r.sinP=r.ing-sum(r.pers,p=>p.ing);
  return r;
 }
@@ -252,7 +306,7 @@ function outv(k,r){const i=k.indexOf(':'),a=i<0?k:k.slice(0,i),b=i<0?'':k.slice(
  if(a==='cat')return $f(r.cat[b]);if(a==='meta')return $f(r.metas[+b]);
  if(a==='uso'){const t=S.tarjetas[+b];return t?pct(t.linea?t.saldo/t.linea:0):''}
  if(a==='crp'){const c=S.creditos[+b];return c?pct(c.ini?1-c.act/c.ini:0):''}
- if(a==='csub')return $f(r.csub[+b],2);if(a==='cTot'||a==='cFalta'||a==='cMarc')return $f(r[a],2);if(a==='ccta')return $f(r.cCta[b]||0,2);
+ if(a==='csub')return $f(r.csub[+b],2);if(a==='clug')return $f(r.cLug[b]||0,2);if(a==='cAhorro')return $f(r.cAhorro,2);if(a==='cTot'||a==='cFalta'||a==='cMarc')return $f(r[a],2);if(a==='ccta')return $f(r.cCta[b]||0,2);
  if(a==='usoT')return pct(r.uso);if(a==='pTot')return String(Math.round(r.pTot*10)/10).replace('.',',')+' %';if(a==='metasPct')return pct(r.ing?r.metasTot/r.ing:0);
  return $f(r[a]);}
 function updateOuts(){const r=calc();document.querySelectorAll('[data-o]').forEach(e=>e.textContent=outv(e.dataset.o,r));simOut()}
@@ -290,7 +344,8 @@ function vResumen(r){
  <div class="card"><h2>Ahorro</h2><p>Ahorras el ${pf(r.pAh)} (Emergencias + Metas): <b>${$f(r.metaAh)}</b> al mes.<br>Tus metas piden <b>${$f(r.metasTot)}</b> al mes (${pct(r.ing?r.metasTot/r.ing:0)} de tus ingresos).</p></div>
  <div class="card"><h2>Deudas</h2><p>Deuda total: <b>${$f(r.deuda)}</b><br>Uso de tarjetas: <b class="${r.uso>=r.umbral?'bad':''}">${pct(r.uso)}</b><br>Patrimonio: <b class="${r.patr<0?'bad':''}">${$f(r.patr)}</b></p></div>
  <div class="card"><h2>${mesNom(ym)}</h2><p>Gastado: <b>${$f(gast,2)}</b> de ${$f(r.gas)}<br>Te queda: <b class="${r.gas-gast<0?'bad':''}">${$f(r.gas-gast,2)}</b></p><a href="#mes">Anotar un gasto</a></div>
- <div class="card"><h2>Lista de compras</h2><p>${S.compras.length} productos: <b>${$f(r.cTot,2)}</b> al mes.<br>Falta comprar: <b>${$f(r.cFalta,2)}</b></p><a href="#compras">Abrir la lista</a></div>
+ <div class="card"><h2>Lista de compras</h2><p>${S.compras.length} productos: <b>${$f(r.cTot,2)}</b> al mes.<br>Falta comprar: <b>${$f(r.cFalta,2)}</b>${r.cAhorro>0.005?`<br><span class="ok">Puedes ahorrar ${$f(r.cAhorro,2)} cambiando de lugar</span>`:''}</p><a href="#compras">Abrir la lista</a></div>
+ ${(()=>{const cm=S.comidas.filter(c=>String(c.f).slice(0,7)===ym);return `<div class="card"><h2>Comidas</h2><p>${cm.length?S.tiposComida.map(t=>`${esc(t.n)}: <b>${cm.filter(c=>c.t===t.n).length}</b>`).join('<br>')+`<br>Gastado: <b>${$f(sum(cm,c=>c.m),2)}</b>`:'Aún no anotan comidas este mes.'}</p><a href="#comidas">Anotar una comida</a></div>`})()}
  </div></section>`;
 }
 
@@ -320,7 +375,8 @@ function vMes(r){
  const [y,mo]=ym.split('-').map(Number),last=String(new Date(y,mo,0).getDate()).padStart(2,'0');
  const E=editId?MOVS.find(x=>x.id===editId):null;
  if(!cats().includes(lastCat))lastCat=cats()[0];if(!S.metodos.some(m=>m.n===lastMet))lastMet=S.metodos[0].n;
- const v=E||{f:curYM===ym?ymd(new Date()):ym+'-01',cat:lastCat,c:'',m:'',met:lastMet,tj:'',q:lastQ};
+ const v=E||{f:curYM===ym?ymd(new Date()):ym+'-01',cat:lastCat,c:'',m:'',met:lastMet,tj:'',q:lastQ,lu:''};
+ const lul=[...new Set(lugs().concat(MOVS.map(x=>x.lu).filter(Boolean)))];
  const cl=cats().filter(c=>r.cat[c]>0||by[c]).concat(Object.keys(by).filter(c=>!cats().includes(c)));
  const ml=S.metodos.map(m=>m.n).concat(Object.keys(met).filter(m=>!S.metodos.some(x=>x.n===m)));
  const tjs=S.tarjetas.map(t=>t.n||'Tarjeta');
@@ -333,12 +389,14 @@ function vMes(r){
   <label>Método de pago<select id="fmet">${opts(S.metodos.some(m=>m.n===v.met)?S.metodos.map(m=>m.n):S.metodos.map(m=>m.n).concat(v.met),v.met)}</select></label>
   <label id="ftjw"${esTj(v.met)?'':' hidden'}>Tarjeta<select id="ftj">${opts(tjs.length?tjs:['Tarjeta'],v.tj)}</select></label>
   <label>Pagado desde<select id="fq">${opts(cuentas().includes(v.q||lastQ)?cuentas():cuentas().concat(v.q),v.q||lastQ)}</select></label>
+  <label>Dónde (opcional)<input id="flu" list="lugs" value="${esc(v.lu||'')}" placeholder="Ej.: Tuti"></label>
   <label>Fecha<input type="date" id="ff" value="${esc(v.f)}"${E?'':` min="${ym}-01" max="${ym}-${last}"`}></label>
   <button class="btn pri" type="submit">${E?'Guardar cambios':'Anotar gasto'}</button>${E?'<button class="btn" type="button" data-act="canceledit">Cancelar</button>':''}</form>
+ <datalist id="lugs">${lul.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
  <div class="sum3"><div><span class="lab">Presupuesto</span><b class="v">${$f(r.gas)}</b></div><div><span class="lab">Gastado</span><b class="v">${$f(gast)}</b></div><div><span class="lab">Te queda</span><b class="v ${r.gas-gast<0?'bad':''}">${$f(r.gas-gast)}</b></div></div></section>
  <section class="band"><h2>Por categoría</h2>${cl.map(c=>{const sp=by[c]||0,b=r.cat[c]||0,w=b?Math.min(100,sp/b*100):100;return `<div class="br"><span>${esc(c)}</span><div class="track"><i class="${sp>b?'over':''}" style="width:${w}%"></i></div><span class="num">${$f(sp,2)} de ${$f(b)} · <span class="${sp>b?'bad':''}">${sp>b?'te pasaste '+$f(sp-b,2):'quedan '+$f(b-sp,2)}</span></span></div>`}).join('')||'<p class="hint">Arma tu plan en la pestaña Plan.</p>'}
  <p class="hint" style="margin-top:14px">${ml.map(m=>`${esc(m)}: <b>${$f(met[m]||0,2)}</b>`).join(' · ')}${Object.keys(tj).length?'<br>'+Object.entries(tj).map(([k,x])=>`${esc(k)}: <b>${$f(x,2)}</b>`).join(' · '):''}</p></section>
- <section class="band"><h2>Movimientos</h2>${movs.length?`<table class="stack"><thead><tr><th>Fecha</th><th>Categoría</th><th>Concepto</th><th>Método</th><th class="num">Monto</th><th></th></tr></thead><tbody>${movs.map(x=>`<tr><td data-l="Fecha">${esc(String(x.f).slice(8,10)+'/'+String(x.f).slice(5,7))}</td><td data-l="Categoría">${esc(x.cat)}</td><td data-l="Concepto">${esc(x.c)}</td><td data-l="Método">${esc(x.met)}${x.tj?' · '+esc(x.tj):''}${x.q?'<br><small>'+esc(x.q)+'</small>':''}</td><td class="num" data-l="Monto">${$f(x.m,2)}</td><td data-l=""><button class="btn sm" data-act="editmov" data-id="${esc(x.id)}">Editar</button><button class="del" data-act="delmov" data-id="${esc(x.id)}" aria-label="Borrar movimiento">×</button></td></tr>`).join('')}</tbody></table>`:'<p class="hint">Aún no anotas gastos este mes.</p>'}</section>`;
+ <section class="band"><h2>Movimientos</h2>${movs.length?`<table class="stack"><thead><tr><th>Fecha</th><th>Categoría</th><th>Concepto</th><th>Método</th><th class="num">Monto</th><th></th></tr></thead><tbody>${movs.map(x=>`<tr><td data-l="Fecha">${esc(String(x.f).slice(8,10)+'/'+String(x.f).slice(5,7))}</td><td data-l="Categoría">${esc(x.cat)}</td><td data-l="Concepto">${esc(x.c)}${x.lu?'<br><small>'+esc(x.lu)+'</small>':''}</td><td data-l="Método">${esc(x.met)}${x.tj?' · '+esc(x.tj):''}${x.q?'<br><small>'+esc(x.q)+'</small>':''}</td><td class="num" data-l="Monto">${$f(x.m,2)}</td><td data-l=""><button class="btn sm" data-act="editmov" data-id="${esc(x.id)}">Editar</button><button class="del" data-act="delmov" data-id="${esc(x.id)}" aria-label="Borrar movimiento">×</button></td></tr>`).join('')}</tbody></table>`:'<p class="hint">Aún no anotas gastos este mes.</p>'}</section>`;
 }
 
 function vMetas(r){const free=r.disp-r.metasTot;
@@ -397,40 +455,91 @@ function vHogar(r){
  <p class="hint">El método japonés Kakeibo cierra cada mes con 4 preguntas. Respóndanlas juntos, en 10 minutos.</p>
  <ol class="kq"><li><b>¿Cuánto dinero tenemos?</b> ${$f(r.ing)} al mes entre los dos.</li>
  <li><b>¿Cuánto queremos ahorrar?</b> ${$f(obj(r.pAh))} al mes (${pf(r.pAh)}).</li>
- <li><b>¿Cuánto estamos gastando?</b> ${$f(gast,2)} anotados en ${mesNom(ym)}, de ${$f(r.gas)} planeados. ${S.cuentas.filter(c=>c.tipo!=='Ahorro').map(c=>`${esc(c.n)}: ${$f(real[c.n],2)}`).join(' · ')}</li>
+ <li><b>¿Cuánto estamos gastando?</b> ${$f(gast,2)} anotados en ${mesNom(ym)}, de ${$f(r.gas)} planeados. ${S.cuentas.filter(c=>c.tipo!=='Ahorro').map(c=>`${esc(c.n)}: ${$f(real[c.n],2)}`).join(' · ')}${(()=>{const af=sum(S.comidas.filter(c=>String(c.f).slice(0,7)===ym&&(tipoCom(c.t)||{}).cat),c=>c.m);return af>0?`<br>Comer afuera y pedir a domicilio: ${$f(af,2)}.`:''})()}</li>
  <li><b>¿Cómo podemos mejorar?</b><textarea data-ref="${ym}" placeholder="Ej.: cocinar más en casa; cancelar una suscripción">${esc(ref)}</textarea></li></ol>
  <p class="small">Lo que escriben aquí queda en la hoja «Reflexiones».</p></section>`;
 }
-let cfil='todos',cord='orden',cq='',lastSec='',lastCCat='Comida';const closedSecs=new Set(),openRows=new Set();
+let cfil='todos',cord='orden',cq='',clugf='',lastSec='',lastCCat='Comida',lastLug='';const closedSecs=new Set(),openRows=new Set();
 function vCompras(r){
- const L=S.compras,dd=cats().includes(lastCCat)?lastCCat:(cats().includes('Comida')?'Comida':cats()[0]);
+ const L=S.compras,lg=lugs(),dd=cats().includes(lastCCat)?lastCCat:(cats().includes('Comida')?'Comida':cats()[0]),ll=lg.includes(lastLug)?lastLug:lg[0];
+ if(clugf&&!lg.includes(clugf))clugf='';
  const secs=[...new Set(L.map(x=>x.s||'Otros'))],allSecs=[...new Set(secs.concat(['Despensa','Lácteos','Carnes','Frutas y verduras','Panadería','Bebidas','Snacks','Congelados','Limpieza','Aseo personal','Bebé','Otros']))];
- let idx=L.map((x,i)=>i).filter(i=>cfil==='todos'||(cfil==='falta'?!L[i].ok:L[i].ok));
+ let idx=L.map((x,i)=>i).filter(i=>(cfil==='todos'||(cfil==='falta'?!L[i].ok:L[i].ok))&&(!clugf||L[i].l===clugf));
  if(cord==='az')idx.sort((a,b)=>L[a].n.localeCompare(L[b].n,'es'));if(cord==='precio')idx.sort((a,b)=>r.csub[b]-r.csub[a]);
  const ctaTxt=Object.keys(r.cCta).map(b=>{const c=S.cuentas.find(x=>x.n===b),o=c?r.ing*c.pct/100:0,ov=c&&r.cCta[b]>o+0.5;return `<span class="${ov?'bad':''}">${esc(b)}: <b data-o="ccta:${esc(b)}">${$f(r.cCta[b],2)}</b>${c?` de ${$f(o)}`:''}</span>`}).join(' · ');
- const row=i=>{const x=L[i],op=openRows.has(i),det=[x.d,x.nota].filter(Boolean).join(' · ');return `<div class="row crow${x.ok?' ok':''}${op?' open':''}" data-q="${esc((x.n+' '+x.d+' '+x.nota).toLowerCase())}">
+ const lugTxt=lg.filter(l=>r.cLug[l]).map(l=>`${esc(l)}: <b data-o="clug:${esc(l)}">${$f(r.cLug[l],2)}</b>`).join(' · ');
+ const row=i=>{const x=L[i],op=openRows.has(i),bb=mejor(x),cheap=bb.l!==x.l&&+x.pr>0?`más barato en ${bb.l} (${$f(bb.pr,2)})`:'',det=[x.l,x.d,x.nota,cheap].filter(Boolean).join(' · ');return `<div class="row crow${x.ok?' ok':''}${op?' open':''}" data-q="${esc((x.n+' '+x.d+' '+x.nota+' '+x.l).toLowerCase())}">
   <label class="chk ck"><input type="checkbox" data-k="compras.${i}.ok"${x.ok?' checked':''} aria-label="Comprado"></label>
   <input class="cn" data-k="compras.${i}.n" value="${esc(x.n)}" aria-label="Producto">
   <input class="cq" data-k="compras.${i}.cant" value="${x.cant||''}" inputmode="decimal" placeholder="cant." aria-label="Cantidad al mes">
-  <input class="cp${+x.pr>0?'':' warn'}" data-k="compras.${i}.pr" value="${+x.pr>0?x.pr:''}" inputmode="decimal" placeholder="precio" aria-label="Precio">
+  <input class="cp${+x.pr>0?'':' warn'}" data-k="compras.${i}.pr" value="${+x.pr>0?x.pr:''}" inputmode="decimal" placeholder="precio" aria-label="Precio en ${esc(x.l)}">
   <b class="num cs" data-o="csub:${i}">${$f(r.csub[i],2)}</b>
   <button class="del cd" data-act="del:compras:${i}" aria-label="Quitar de la lista">×</button>
   <button class="lnk ce" data-act="cmore:${i}" aria-expanded="${op}">${op?'Listo':'Más'}</button>
   ${det&&!op?`<small class="ct">${esc(det)}</small>`:''}
-  <span class="f cf"${op?'':' hidden'}><input data-k="compras.${i}.d" value="${esc(x.d)}" placeholder="Marca y tamaño" aria-label="Marca y tamaño"><input list="secs" data-k="compras.${i}.s" value="${esc(x.s)}" placeholder="Sección" aria-label="Sección"><select class="csel" data-k="compras.${i}.cat" aria-label="Categoría">${opts(cats().includes(x.cat)?cats():cats().concat(x.cat),x.cat)}</select><input data-k="compras.${i}.nota" value="${esc(x.nota)}" placeholder="Nota" aria-label="Nota"></span></div>`};
- const groups=cord==='orden'?secs.map(s=>[s,idx.filter(i=>(L[i].s||'Otros')===s)]).filter(g=>g[1].length):[[cord==='az'?'De la A a la Z':'Más caros primero',idx]];
+  <span class="f cf"${op?'':' hidden'}><label>Dónde comprar<select data-lug="${i}">${opts(lg.includes(x.l)?lg:lg.concat(x.l),x.l)}</select></label><label>Marca y tamaño<input data-k="compras.${i}.d" value="${esc(x.d)}" placeholder="Ej.: 1 kg"></label><label>Sección<input list="secs" data-k="compras.${i}.s" value="${esc(x.s)}"></label><label>Categoría<select data-k="compras.${i}.cat">${opts(cats().includes(x.cat)?cats():cats().concat(x.cat),x.cat)}</select></label><label>Nota<input data-k="compras.${i}.nota" value="${esc(x.nota)}"></label>
+  <span class="ops"><span class="lab">Precio en otros lugares (para comparar)</span>${lg.filter(l=>l!==x.l).map(l=>{const o=(x.op||{})[l]||{},j=lg.indexOf(l);return `<span class="opr"><span>${esc(l)}</span><input data-op="${i}|${j}|pr" value="${+o.pr>0?o.pr:''}" inputmode="decimal" placeholder="precio" aria-label="Precio en ${esc(l)}"><input data-op="${i}|${j}|d" value="${esc(o.d||'')}" placeholder="producto (opcional)" aria-label="Producto en ${esc(l)}"><button class="lnk" data-act="clugto:${i}:${j}">Comprar aquí</button></span>`}).join('')}</span></span></div>`};
+ const groups=cord==='orden'?secs.map(s=>[s,idx.filter(i=>(L[i].s||'Otros')===s)]).filter(g=>g[1].length):cord==='lugar'?lg.map(l=>[l,idx.filter(i=>L[i].l===l)]).filter(g=>g[1].length):[[cord==='az'?'De la A a la Z':'Más caros primero',idx]];
  return `<section class="band"><h1>Lista de compras</h1>
  <div class="sum3"><div><span class="lab">Total del mes</span><b class="v" data-o="cTot">${$f(r.cTot,2)}</b></div><div><span class="lab">Falta comprar</span><b class="v" data-o="cFalta">${$f(r.cFalta,2)}</b></div><div><span class="lab">Ya comprado</span><b class="v" data-o="cMarc">${$f(r.cMarc,2)}</b></div></div>
- ${L.length?`<p class="hint">Por cuenta: ${ctaTxt}.${r.cSin?` ${r.cSin} producto${r.cSin===1?'':'s'} sin precio: ponlo cuando lo veas en la tienda.`:''}</p>`:''}</section>
+ ${L.length?`<p class="hint">Por lugar: ${lugTxt||'—'}.<br>Por cuenta: ${ctaTxt}.${r.cSin?` ${r.cSin} producto${r.cSin===1?'':'s'} sin precio: ponlo cuando lo veas en la tienda.`:''}</p>
+ ${r.cAhorro>0.005?`<p class="msg ok">Si compras cada cosa donde está más barata, ahorras <b data-o="cAhorro">${$f(r.cAhorro,2)}</b> al mes. <button class="btn sm" data-act="cbarato">Elegir el más barato en todo</button></p>`:''}`:''}</section>
  <section class="band"><h2>Agregar producto</h2>
- <form id="fcomp" class="addf" autocomplete="off"><label class="fm">Producto<input id="cn" required placeholder="Ej.: huevos"></label><label>Cantidad al mes<input id="cc" inputmode="decimal" value="1"></label><label>Precio<input id="cpz" inputmode="decimal" placeholder="0,00"></label><label>Sección<input id="cs" list="secs" value="${esc(lastSec)}" placeholder="Ej.: Lácteos"></label><label>Categoría<select id="ccat">${opts(cats(),dd)}</select></label><button class="btn pri" type="submit">Agregar</button></form>
- <details class="bk"><summary>Pegar varios productos a la vez</summary><p class="hint">Uno por línea. Puedes pegar tu lista de Notas tal cual (con o sin casillas). Si quieres, agrega datos con punto y coma: <code>Producto ; cantidad ; precio ; marca y tamaño</code>. Van a la sección y categoría de arriba.</p><textarea id="cpaste" placeholder="Huevos ; 2 ; 3,50&#10;Leche ; 8&#10;Pañales"></textarea><button class="btn" data-act="cpaste">Agregar a la lista</button></details>
+ <form id="fcomp" class="addf" autocomplete="off"><label class="fm">Producto<input id="cn" required placeholder="Ej.: huevos"></label><label>Cantidad al mes<input id="cc" inputmode="decimal" value="1"></label><label>Precio<input id="cpz" inputmode="decimal" placeholder="0,00"></label><label>Dónde comprar<select id="clu">${opts(lg,ll)}</select></label><label>Sección<input id="cs" list="secs" value="${esc(lastSec)}" placeholder="Ej.: Lácteos"></label><label>Categoría<select id="ccat">${opts(cats(),dd)}</select></label><button class="btn pri" type="submit">Agregar</button></form>
+ <details class="bk"><summary>Pegar varios productos a la vez</summary><p class="hint">Uno por línea. Puedes pegar tu lista de Notas tal cual (con o sin casillas). Si quieres, agrega datos con punto y coma: <code>Producto ; cantidad ; precio ; marca y tamaño ; lugar</code>. Van a la sección, categoría y lugar de arriba.</p><textarea id="cpaste" placeholder="Huevos ; 2 ; 3,50&#10;Leche ; 8 ; ; ; Tuti&#10;Pañales"></textarea><button class="btn" data-act="cpaste">Agregar a la lista</button></details>
  <datalist id="secs">${allSecs.map(s=>`<option value="${esc(s)}">`).join('')}</datalist></section>
- <section class="band">${L.length?`<div class="tools"><input id="cbus" type="search" placeholder="Buscar en la lista" value="${esc(cq)}" aria-label="Buscar"><select id="cfil" aria-label="Mostrar">${[['todos','Todos'],['falta','Por comprar'],['ok','Comprados']].map(([v,t])=>`<option value="${v}"${cfil===v?' selected':''}>${t}</option>`).join('')}</select><select id="cord" aria-label="Ordenar">${[['orden','Por sección'],['az','De la A a la Z'],['precio','Más caros primero']].map(([v,t])=>`<option value="${v}"${cord===v?' selected':''}>${t}</option>`).join('')}</select></div>
+ <section class="band">${L.length?`<div class="tools"><input id="cbus" type="search" placeholder="Buscar en la lista" value="${esc(cq)}" aria-label="Buscar"><select id="clugf" aria-label="Lugar"><option value="">Todos los lugares</option>${lg.map(l=>`<option value="${esc(l)}"${clugf===l?' selected':''}>Solo ${esc(l)}</option>`).join('')}</select><select id="cfil" aria-label="Mostrar">${[['todos','Todos'],['falta','Por comprar'],['ok','Comprados']].map(([v,t])=>`<option value="${v}"${cfil===v?' selected':''}>${t}</option>`).join('')}</select><select id="cord" aria-label="Ordenar">${[['orden','Por sección'],['lugar','Por lugar'],['az','De la A a la Z'],['precio','Más caros primero']].map(([v,t])=>`<option value="${v}"${cord===v?' selected':''}>${t}</option>`).join('')}</select></div>
  ${groups.map(([s,ix])=>`<details class="cat csec" data-sec="${esc(s)}"${closedSecs.has(s)?'':' open'}><summary><span>${esc(s)} <small>· ${ix.length}</small></span><span class="num">${$f(sum(ix,i=>r.csub[i]),2)}</span></summary>${ix.map(row).join('')}</details>`).join('')||'<p class="hint">Nada que mostrar con este filtro.</p>'}
  <div class="cact"><button class="btn pri" data-act="canota">Anotar lo comprado como gasto</button><button class="btn" data-act="cnuevo">Nuevo mes: desmarcar todo</button><button class="btn" data-act="cplan">Pasar el total al Plan</button></div>
- <p class="small">«Anotar lo comprado» crea en Mes un gasto por categoría con lo que marcaste. Si pagaste otro monto, edítalo allí. «Pasar el total al Plan» pone el total de la lista como gasto «Lista de compras» en cada categoría.</p>`:`<p class="hint">Tu lista está vacía.</p>`}
- <button class="btn" data-act="cload">${L.length?'Agregar lo que falte de':'Cargar'} mi lista de Supermaxi (${LISTA.length} productos)</button></section>`;
+ <p class="small">«Anotar lo comprado» crea en Mes un gasto por categoría y lugar con lo que marcaste. Si pagaste otro monto, edítalo allí. «Pasar el total al Plan» pone el total de la lista como gasto «Lista de compras» en cada categoría. Los lugares se cambian en <a href="#ajustes">Ajustes</a>.</p>`:`<p class="hint">Tu lista está vacía.</p>`}
+ <button class="btn" data-act="cload">${L.length?'Completar con':'Cargar'} la lista sugerida (${LISTA.length} productos)</button>${L.length?'<button class="btn" data-act="creset">Reemplazar toda mi lista por la sugerida</button>':''}
+ <p class="small">«Completar» agrega lo que te falta y los precios de otros lugares, sin tocar tus cantidades. «Reemplazar» cambia toda la lista; puedes deshacerlo.</p></section>`;
+}
+let lastCT='',lastCMet='',lastNp=0;const openCom=new Set();
+const PAL=['var(--ok)','var(--acc)','#6b5cd6','#d19a00','var(--mute)','var(--ink)'];
+function vComidas(r){
+ const mi=n=>{const k=S.momentos.findIndex(m=>m.n===n);return k<0?99:k};
+ const all=S.comidas.map((c,i)=>[c,i]).filter(([c])=>String(c.f).slice(0,7)===ym).sort((a,b)=>String(b[0].f).localeCompare(String(a[0].f))||mi(a[0].mo)-mi(b[0].mo));
+ const tn=S.tiposComida.map(t=>t.n);all.forEach(([c])=>{if(c.t&&!tn.includes(c.t))tn.push(c.t)});
+ const st={};tn.forEach(t=>st[t]={n:0,m:0});all.forEach(([c])=>{const x=st[c.t]||(st[c.t]={n:0,m:0});x.n++;x.m+=+c.m||0});
+ const N=all.length,G=sum(all,([c])=>c.m),col=t=>PAL[Math.max(0,tn.indexOf(t))%PAL.length];
+ const mon=S.momentos.map(m=>m.n),mets=S.metodos.map(m=>m.n),t0=tn.includes(lastCT)?lastCT:tn[0],met0=mets.includes(lastCMet)?lastCMet:mets[0];
+ const hoy=curYM===ym?ymd(new Date()):ym+'-01',rec=S.comidas.slice().reverse();
+ const qs=[...new Set(rec.map(c=>c.q).filter(Boolean))].slice(0,60),lus=[...new Set(rec.map(c=>c.lu).filter(Boolean))].slice(0,60);
+ const days=[...new Set(all.map(([c])=>c.f))],dname=f=>new Date(f+'T12:00:00').toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'long'});
+ const sel=(k,list,v)=>`<select data-k="${k}">${opts(list.includes(v)||!v?list:list.concat(v),v)}</select>`;
+ const row=([c,i])=>{const op=openCom.has(c.id);return `<div class="row mrow${op?' open':''}">
+  <b class="dot md" style="background:${col(c.t)}" title="${esc(c.t)}"></b>
+  <input class="mq" data-k="comidas.${i}.q" value="${esc(c.q)}" placeholder="${esc(c.mo||'Comida')}" aria-label="Qué comieron">
+  <input class="mm" data-k="comidas.${i}.m" value="${+c.m>0?c.m:''}" inputmode="decimal" placeholder="$0" aria-label="Costo">
+  <button class="lnk me" data-act="cmore2:${esc(c.id)}" aria-expanded="${op}">${op?'Listo':'Más'}</button>
+  <button class="del dd" data-act="delcom:${i}" aria-label="Borrar comida">×</button>
+  <small class="mt">${[c.mo,c.t,c.lu,+c.np>1?c.np+' personas':'',c.mov?'gasto anotado en Mes':''].filter(Boolean).map(esc).join(' · ')}</small>
+  <span class="mf"${op?'':' hidden'}><label>Comida${sel(`comidas.${i}.mo`,mon,c.mo)}</label><label>¿Cómo?${sel(`comidas.${i}.t`,tn,c.t)}</label>
+  <label>Dónde<input data-k="comidas.${i}.lu" list="comls" value="${esc(c.lu)}"></label><label>Personas<input data-k="comidas.${i}.np" value="${esc(c.np)}" inputmode="numeric"></label>
+  <label>Método de pago${sel(`comidas.${i}.met`,mets,c.met||met0)}</label><label>Fecha<input type="date" data-k="comidas.${i}.f" value="${esc(c.f)}"></label>
+  <label>Nota<input data-k="comidas.${i}.nota" value="${esc(c.nota)}"></label>
+  ${c.mov?`<button class="btn sm" data-act="comunreg:${i}">Quitar el gasto de Mes</button>`:+c.m>0?`<button class="btn sm" data-act="comreg:${i}">Anotar como gasto en Mes</button>`:''}</span></div>`};
+ return `<section class="band"><div class="mhead"><h1>Comidas de ${mesNom(ym)}</h1><label>Mes<input type="month" id="ym" value="${ym}"></label></div>
+ <p class="hint">Anoten cada comida: si la hicieron en casa, si comieron afuera o si pidieron a domicilio. Así ven cuánto se va en comer fuera.</p>
+ <form id="fcom" class="addf" autocomplete="off">
+  <label>Comida<select id="fcmo">${opts(mon,guessMo())}</select></label>
+  <label>¿Cómo?<select id="fct">${opts(tn,t0)}</select></label>
+  <label>Qué comieron<input id="fcq" list="comqs" placeholder="Ej.: arroz con pollo"></label>
+  <label>Dónde<input id="fclu" list="comls" placeholder="Ej.: casa, KFC"></label>
+  <label>Personas<input id="fcnp" inputmode="numeric" value="${lastNp||1}"></label>
+  <label class="fm">Costo<input id="fcm" inputmode="decimal" placeholder="0,00"></label>
+  <label>Método de pago<select id="fcmet">${opts(mets,met0)}</select></label>
+  <label>Fecha<input type="date" id="fcf" value="${hoy}"></label>
+  <label class="chk" style="align-self:center"><input type="checkbox" id="fcreg"${(tipoCom(t0)||{}).cat?' checked':''}>Anotar el costo como gasto en Mes</label>
+  <button class="btn pri" type="submit">Anotar comida</button></form>
+ <datalist id="comqs">${qs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="comls">${lus.concat(lugs()).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></section>
+ <section class="band"><h2>Resumen del mes</h2>
+ ${N?`<div class="stackbar" role="img" aria-label="Comidas por tipo">${tn.filter(t=>st[t].n).map(t=>`<i style="width:${st[t].n/N*100}%;background:${col(t)}"></i>`).join('')}</div>
+ <div class="cgrid">${tn.map(t=>{const x=st[t],tc=tipoCom(t),b=tc&&tc.cat?r.cat[tc.cat]||0:0;return `<div class="card"><span class="lab"><b class="dot" style="background:${col(t)}"></b>${esc(t)}</span><b class="v">${x.n} ${x.n===1?'vez':'veces'}</b><p class="small">${pct(x.n/N)} de las comidas${x.m>0?`<br>Gastado: <b>${$f(x.m,2)}</b> · ${$f(x.m/x.n,2)} por vez`:''}${b?`<br>Presupuesto en Plan: ${$f(b)}${x.m>b?' <span class="bad">(te pasaste)</span>':''}`:''}</p></div>`}).join('')}</div>
+ <p class="msg">${N} comida${N===1?'':'s'} anotada${N===1?'':'s'}. Gastado en comidas: <b>${$f(G,2)}</b>.</p>`:'<p class="hint">Aún no anotan comidas este mes.</p>'}</section>
+ <section class="band"><h2>Comidas anotadas</h2>${days.map(d=>{const it=all.filter(([c])=>c.f===d);return `<div class="cday"><h3><span>${esc(dname(d))}</span><small>${$f(sum(it,([c])=>c.m),2)}</small></h3>${it.map(row).join('')}</div>`}).join('')||'<p class="hint">Nada por aquí todavía.</p>'}
+ <p class="small">Los tipos de comida, en qué categoría se anota su gasto y los momentos del día se cambian en <a href="#ajustes">Ajustes</a>.</p></section>`;
 }
 function vAjustes(){const a=S.ajustes,n=S.categorias.length,nm=S.metodos.length;
  const arrows=(l,i,len)=>`<button class="del" type="button" data-act="mv:${l}:${i}:-1" aria-label="Subir"${i?'':' disabled'}>↑</button><button class="del" type="button" data-act="mv:${l}:${i}:1" aria-label="Bajar"${i<len-1?'':' disabled'}>↓</button>`;
@@ -450,6 +559,15 @@ function vAjustes(){const a=S.ajustes,n=S.categorias.length,nm=S.metodos.length;
  <section class="band"><h2>Categorías de gasto</h2><p class="hint">Cámbiales el nombre, ordénalas o crea nuevas. La lista dice de qué cuenta sale ese gasto. Marca "Monto al año" si pagas ese gasto una vez al año: la app lo divide para 12. Al cambiar un nombre, también cambia en tus gastos anotados.</p>
  ${S.categorias.map((c,i)=>`<div class="row"><input class="n" data-ren="cat:${i}" value="${esc(c.n)}" aria-label="Nombre de la categoría"><span class="f"><select class="csel" data-k="categorias.${i}.b" aria-label="Cuenta">${opts(ctas().includes(c.b)?ctas():ctas().concat(c.b||[]),c.b)}</select><label class="chk"><input type="checkbox" data-k="categorias.${i}.anual"${c.anual?' checked':''}>Monto al año</label>${arrows('categorias',i,n)}</span><button class="d del" data-act="delcat:${i}" aria-label="Borrar categoría">×</button></div>`).join('')}
  <button class="btn" data-act="addcat">+ Agregar categoría</button></section>
+ <section class="band"><h2>Dónde compras</h2><p class="hint">Los lugares de la lista de compras y de tus gastos. Ordénalos, cámbiales el nombre o agrega otros (mercado, farmacia, Akí…). Al cambiar un nombre, cambia en la lista y en tus gastos anotados.</p>
+ ${S.lugares.map((x,i)=>`<div class="row"><input class="n" data-ren="lug:${i}" value="${esc(x.n)}" aria-label="Nombre del lugar"><span class="f">${arrows('lugares',i,S.lugares.length)}</span><button class="d del" data-act="dellug:${i}" aria-label="Borrar lugar">×</button></div>`).join('')}
+ <button class="btn" data-act="addlug">+ Agregar lugar</button></section>
+ <section class="band"><h2>Comidas</h2><p class="hint">Cada tipo de comida dice en qué categoría se anota su gasto. Usa «No anotar gasto» para lo que ya pagas con la lista de compras.</p>
+ ${S.tiposComida.map((t,i)=>`<div class="row"><input class="n" data-ren="tco:${i}" value="${esc(t.n)}" aria-label="Tipo de comida"><span class="f"><select class="csel" data-k="tiposComida.${i}.cat" aria-label="Categoría del gasto"><option value=""${t.cat?'':' selected'}>No anotar gasto</option>${opts(!t.cat||cats().includes(t.cat)?cats():cats().concat(t.cat),t.cat)}</select>${arrows('tiposComida',i,S.tiposComida.length)}</span><button class="d del" data-act="deltco:${i}" aria-label="Borrar tipo">×</button></div>`).join('')}
+ <button class="btn" data-act="addtco">+ Agregar tipo de comida</button>
+ <h3 class="subh">Momentos del día</h3>
+ ${S.momentos.map((m,i)=>`<div class="row"><input class="n" data-ren="mom:${i}" value="${esc(m.n)}" aria-label="Momento del día"><span class="f">${arrows('momentos',i,S.momentos.length)}</span><button class="d del" data-act="delmom:${i}" aria-label="Borrar momento">×</button></div>`).join('')}
+ <button class="btn" data-act="addmom">+ Agregar momento</button></section>
  <section class="band"><h2>Métodos de pago</h2><p class="hint">Marca "Es tarjeta" para que la app pregunte qué tarjeta usaste.</p>
  ${S.metodos.map((m,i)=>`<div class="row"><input class="n" data-ren="met:${i}" value="${esc(m.n)}" aria-label="Nombre del método"><span class="f"><label class="chk"><input type="checkbox" data-k="metodos.${i}.tj"${m.tj?' checked':''}>Es tarjeta</label>${arrows('metodos',i,nm)}</span><button class="d del" data-act="delmet:${i}" aria-label="Borrar método">×</button></div>`).join('')}
  <button class="btn" data-act="addmet">+ Agregar método</button></section>
@@ -480,7 +598,7 @@ async function entregar(blob,name){
 }
 const celda=(v,t)=>t==='b'?(v?'Sí':'No'):t==='n'?(+v||0):String(v??'');
 function tablas(){
- const T=TABLAS.map(([n,k,hd,c,t])=>[n,[hd].concat(S[k].map(o=>c.map((x,i)=>celda(o[x],t[i]))))]);
+ const P=outPlan(),T=TABLAS.map(([n,k,hd,c,t])=>[n,[hd].concat(P[k].map(o=>c.map((x,i)=>celda(o[x],t[i]))))]);
  T.push(['Movimientos',[MOVT[0]].concat([...MOVS].sort((a,b)=>String(a.f).localeCompare(String(b.f))).map(o=>MOVT[1].map((x,i)=>celda(o[x],MOVT[2][i]))))]);
  T.push(['Config',[['Clave','Valor'],['ahorroPct',+S.ahorroPct||0]].concat(['monto','tasa','meses','com','extra'].map(k=>['sim_'+k,+S.sim[k]||0]),Object.keys(S.ajustes).map(k=>['aj_'+k,S.ajustes[k]]))]);
  return T;
@@ -505,8 +623,8 @@ function restaurar(plan,movs){
  movs=(Array.isArray(movs)?movs:[]).filter(m=>m&&/^\d{4}-\d{2}-\d{2}$/.test(String(m.f))&&num(m.m)>0).map(m=>Object.assign({},m,{id:String(m.id||Date.now().toString(36)+Math.random().toString(36).slice(2,8)),m:num(m.m)}));
  const prev={plan:clone(S),movs:clone(MOVS)};
  S=norm(plan);MOVS=movs;clearTimeout(tm);dirty=false;Q=Q.filter((q,i)=>(running&&i===0)||(q.accion!=='guardarPlan'&&q.accion!=='reemplazarTodo'));
- enqueue({accion:'reemplazarTodo',plan:clone(S),movs:MOVS});render();
- toast(`Datos restaurados: ${movs.length} gastos anotados`,()=>{S=norm(prev.plan);MOVS=prev.movs;Q=Q.filter((q,i)=>(running&&i===0)||(q.accion!=='guardarPlan'&&q.accion!=='reemplazarTodo'));enqueue({accion:'reemplazarTodo',plan:clone(S),movs:MOVS});render()});
+ enqueue({accion:'reemplazarTodo',plan:outPlan(),movs:MOVS});render();
+ toast(`Datos restaurados: ${movs.length} gastos anotados`,()=>{S=norm(prev.plan);MOVS=prev.movs;Q=Q.filter((q,i)=>(running&&i===0)||(q.accion!=='guardarPlan'&&q.accion!=='reemplazarTodo'));enqueue({accion:'reemplazarTodo',plan:outPlan(),movs:MOVS});render()});
 }
 async function importar(f){
  try{
@@ -541,7 +659,7 @@ function render(){
  if(mode==='error'){main.innerHTML='<section class="band"><h1>No pude conectar</h1><p>No llegué a tu Google Sheet. Revisa tu internet y vuelve a intentar.</p><button class="btn pri" data-act="refresh">Reintentar</button></section>';return}
  if(!S){main.innerHTML=vWelcome();return}
  if(view==='ajustes')cargarXLSX().catch(()=>{});
- const r=calc();main.innerHTML=({resumen:vResumen,plan:vPlan,mes:vMes,metas:vMetas,deudas:vDeudas,hogar:vHogar,compras:vCompras,ajustes:vAjustes})[view](r);simOut();
+ const r=calc();main.innerHTML=({resumen:vResumen,plan:vPlan,mes:vMes,metas:vMetas,deudas:vDeudas,hogar:vHogar,compras:vCompras,comidas:vComidas,ajustes:vAjustes})[view](r);simOut();
 }
 const busyInput=()=>{const a=document.activeElement;return a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
 function safeRender(){if(busyInput()){pend=true;return}render()}
@@ -588,28 +706,38 @@ async function runQueue(){
  }catch(e){setStatus('Sin conexión: guardará luego');retryT=setTimeout(runQueue,15000)}
  running=false;
 }
-function save(){dirty=true;saveCache();clearTimeout(tm);tm=setTimeout(()=>{dirty=false;enqueue({accion:'guardarPlan',plan:clone(S)})},1000)}
-function flushNow(){if(dirty){clearTimeout(tm);dirty=false;enqueue({accion:'guardarPlan',plan:clone(S)})}}
+function save(){dirty=true;saveCache();clearTimeout(tm);tm=setTimeout(()=>{dirty=false;enqueue({accion:'guardarPlan',plan:outPlan()})},1000)}
+function flushNow(){if(dirty){clearTimeout(tm);dirty=false;enqueue({accion:'guardarPlan',plan:outPlan()})}}
 
 /* ---------- Edición ---------- */
 function setK(k,v){const p=k.split('.');let o=S;for(let i=0;i<p.length-1;i++)o=o[p[i]];const l=p[p.length-1];o[l]=typeof v==='boolean'?v:NUMK.has(l)?num(v):v}
 const NEW={ingresos:()=>({n:'',m:0,t:'Fijo'}),metas:()=>({n:'Nueva meta',a:0,meses:12,tasa:0,meta:0,b:ctasAh().includes('Metas')?'Metas':ctasAh()[0]||''}),tarjetas:()=>({n:'',saldo:0,linea:0,total:true}),creditos:()=>({n:'',ini:0,act:0,cuota:0}),activos:()=>({n:'',v:0})};
 function renombrar(tipo,i,el){
- const list=tipo==='cat'?S.categorias:tipo==='met'?S.metodos:tipo==='cta'?S.cuentas:S.personas,old=list[i].n,nv=el.value.trim();
+ const list={cat:S.categorias,met:S.metodos,cta:S.cuentas,per:S.personas,lug:S.lugares,tco:S.tiposComida,mom:S.momentos}[tipo],old=list[i].n,nv=tipo==='lug'?limpiaLug(el.value):el.value.trim();
  if(!nv||nv===old){el.value=old;return}
  if(list.some((c,j)=>j!==i&&c.n===nv)){toast('Ya existe ese nombre');el.value=old;return}
  list[i].n=nv;
- if(tipo==='cat'){S.gastos.forEach(x=>{if(x.cat===old)x.cat=nv});S.compras.forEach(x=>{if(x.cat===old)x.cat=nv});if(lastCCat===old)lastCCat=nv;if(openCats.delete(old))openCats.add(nv);if(lastCat===old)lastCat=nv}else if(tipo==='met'){if(lastMet===old)lastMet=nv}else if(tipo==='cta'){S.categorias.forEach(c=>{if(c.b===old)c.b=nv});S.metas.forEach(m=>{if(m.b===old)m.b=nv});if(lastQ===old)lastQ=nv}else{S.ingresos.forEach(x=>{if(x.p===old)x.p=nv});if(lastQ===old)lastQ=nv}
- const f=tipo==='cat'?'cat':tipo==='met'?'met':'q';let ch=false;MOVS.forEach(m=>{if(m[f]===old){m[f]=nv;ch=true}});
+ if(tipo==='cat'){S.gastos.forEach(x=>{if(x.cat===old)x.cat=nv});S.compras.forEach(x=>{if(x.cat===old)x.cat=nv});S.tiposComida.forEach(t=>{if(t.cat===old)t.cat=nv});if(lastCCat===old)lastCCat=nv;if(openCats.delete(old))openCats.add(nv);if(lastCat===old)lastCat=nv}else if(tipo==='met'){if(lastMet===old)lastMet=nv}else if(tipo==='cta'){S.categorias.forEach(c=>{if(c.b===old)c.b=nv});S.metas.forEach(m=>{if(m.b===old)m.b=nv});if(lastQ===old)lastQ=nv}else if(tipo==='lug'){S.compras.forEach(x=>{if(x.l===old)x.l=nv;if(x.op&&x.op[old]){x.op[nv]=x.op[old];delete x.op[old]}});S.comidas.forEach(c=>{if(c.lu===old)c.lu=nv});if(lastLug===old)lastLug=nv;if(clugf===old)clugf=nv}
+ else if(tipo==='tco'){S.comidas.forEach(c=>{if(c.t===old)c.t=nv});if(lastCT===old)lastCT=nv}
+ else if(tipo==='mom'){S.comidas.forEach(c=>{if(c.mo===old)c.mo=nv})}
+ else{S.ingresos.forEach(x=>{if(x.p===old)x.p=nv});if(lastQ===old)lastQ=nv}
+ if(tipo==='tco'||tipo==='mom'){save();flushNow();toast('Nombre cambiado');return}
+ const f=tipo==='cat'?'cat':tipo==='met'?'met':tipo==='lug'?'lu':'q';let ch=false;MOVS.forEach(m=>{if(m[f]===old){m[f]=nv;ch=true}});
  save();flushNow();if(ch)enqueue({accion:'renombrar',campo:f,de:old,a:nv});toast('Nombre cambiado');
 }
 const main=$('#main');
 main.addEventListener('input',e=>{const el=e.target,k=el.dataset.k;
  if(el.id==='cbus'){cq=el.value.trim().toLowerCase();main.querySelectorAll('.crow').forEach(rw=>rw.hidden=!!cq&&!rw.dataset.q.includes(cq));main.querySelectorAll('.csec').forEach(d=>{d.hidden=![...d.querySelectorAll('.crow')].some(rw=>!rw.hidden);if(cq)d.open=true});return}
+ if(el.dataset.op){const [i,j,f]=el.dataset.op.split('|'),x=S.compras[+i],l=lugs()[+j];if(!x||!l)return;const o=x.op||(x.op={}),e2=o[l]||(o[l]={pr:0,d:''});e2[f]=f==='pr'?num(el.value):el.value;if(!(+e2.pr>0)&&!e2.d)delete o[l];updateOuts();save();return}
  if(el.dataset.ref){const m=el.dataset.ref;let x=S.reflexiones.find(q=>q.mes===m);if(!x){x={mes:m,nota:''};S.reflexiones.push(x)}x.nota=el.value;save();return}if(!k||el.type==='checkbox'||el.tagName==='SELECT')return;setK(k,el.value);if(k.startsWith('ajustes.'))applyTheme();updateOuts();save()});
-main.addEventListener('change',e=>{const el=e.target,k=el.dataset.k;
+main.addEventListener('change',e=>{const el=e.target,k=el.dataset.k,ci=k&&/^comidas\.(\d+)\./.exec(k);
  if(el.dataset.ren){const [t,i]=el.dataset.ren.split(':');renombrar(t,+i,el);return}
- if(k&&(el.type==='checkbox'||el.tagName==='SELECT')){setK(k,el.type==='checkbox'?el.checked:el.value);save();render();return}
+ if(el.dataset.lug!=null){cambiarLugar(S.compras[+el.dataset.lug],el.value);save();render();return}
+ if(k&&(el.type==='checkbox'||el.tagName==='SELECT')){setK(k,el.type==='checkbox'?el.checked:el.value);if(ci)syncCom(S.comidas[+ci[1]]);save();render();return}
+ if(ci){const c=S.comidas[+ci[1]];if(c){if(!/^\d{4}-\d{2}-\d{2}$/.test(c.f))c.f=hoyTxt();c.np=Math.max(1,Math.round(+c.np||1));syncCom(c);save();if(c.f.slice(0,7)!==ym||/\.m$/.test(k))render()}return}
+ if(el.id==='fct'){const r2=$('#fcreg');if(r2)r2.checked=!!(tipoCom(el.value)||{}).cat;return}
+ if(el.id==='clugf'){clugf=el.value;render();return}
+ if(el.id==='clu'){lastLug=el.value;return}
  if(el.id==='fimp'&&el.files&&el.files[0]){const f=el.files[0];el.value='';importar(f);return}
  if(el.id==='ym'&&el.value){ym=el.value;editId=null;render()}
  if(el.id==='fmet'){if(!editId)lastMet=el.value;$('#ftjw').hidden=!esTj(el.value)}
@@ -625,16 +753,22 @@ main.addEventListener('submit',async e=>{e.preventDefault();
   try{const res=await api({accion:'leer'});if(!res||!res.ok)return srvErr(res&&res.error);ls.set('-clave',clave);aplicar(res);render();setStatus('Al día')}
   catch(err){clave='';setStatus('');toast('No pude conectar. Revisa la URL del Apps Script y tu internet.')}return}
  if(e.target.id==='fcomp'){const n=$('#cn').value.trim();if(!n)return;lastSec=$('#cs').value.trim();lastCCat=$('#ccat').value;
-  S.compras.push({s:lastSec||'Otros',n,d:'',cant:num($('#cc').value)||1,pr:num($('#cpz').value),cat:lastCCat,ok:false,nota:''});save();render();toast('Agregado: '+n);const f=$('#cn');f&&f.focus();return}
+  lastLug=($('#clu')&&$('#clu').value)||lugs()[0];
+  S.compras.push({s:lastSec||'Otros',n,d:'',cant:num($('#cc').value)||1,pr:num($('#cpz').value),cat:lastCCat,ok:false,nota:'',l:lastLug,op:{}});save();render();toast('Agregado: '+n);const f=$('#cn');f&&f.focus();return}
+ if(e.target.id==='fcom'){const t=$('#fct').value,m=num($('#fcm').value),f=$('#fcf').value||hoyTxt();
+  const c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),f,mo:$('#fcmo').value,t,q:$('#fcq').value.trim(),lu:$('#fclu').value.trim(),np:Math.max(1,Math.round(num($('#fcnp').value)||1)),m,met:$('#fcmet').value,mov:'',nota:''};
+  lastCT=t;lastCMet=c.met;lastNp=c.np;
+  if(m>0&&$('#fcreg').checked){c.mov='cm'+c.id;const mv=movDeComida(c);MOVS.push(mv);enqueue({accion:'agregarMov',mov:mv})}
+  S.comidas.push(c);save();if(f.slice(0,7)!==ym)ym=f.slice(0,7);render();toast('Comida anotada'+(c.mov?' y gasto en Mes: '+$f(m,2):''));return}
  if(e.target.id!=='fmov')return;
  const m=num($('#fm').value);if(m<=0){toast('Escribe un monto mayor a cero');$('#fm').focus();return}
- const met=$('#fmet').value,mov={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),f:$('#ff').value||ym+'-01',cat:$('#fc').value,c:$('#fx').value.trim(),m,met,tj:esTj(met)?$('#ftj').value:'',q:$('#fq').value};
+ const met=$('#fmet').value,mov={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),f:$('#ff').value||ym+'-01',cat:$('#fc').value,c:$('#fx').value.trim(),m,met,tj:esTj(met)?$('#ftj').value:'',q:$('#fq').value,lu:limpiaLug($('#flu')?$('#flu').value:'')};
  if(editId){const i=MOVS.findIndex(x=>x.id===editId);if(i>-1)MOVS[i]=mov;else MOVS.push(mov);editId=null;enqueue({accion:'editarMov',mov});render();toast('Gasto actualizado')}
  else{lastCat=mov.cat;lastMet=met;lastQ=mov.q;MOVS.push(mov);enqueue({accion:'agregarMov',mov});render();toast('Gasto anotado: '+$f(m,2));const f=$('#fm');f&&f.focus()}
 });
 main.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const [a,x,y,z]=b.dataset.act.split(':');
  if(a==='refresh'){mode=S?'ok':'cargando';render();refresh();return}
- if(a==='seed'||a==='blank'){S=norm(clone(a==='seed'?SEED:DEF));enqueue({accion:'guardarPlan',plan:clone(S)});render();return}
+ if(a==='seed'||a==='blank'){S=norm(clone(a==='seed'?SEED:DEF));enqueue({accion:'guardarPlan',plan:outPlan()});render();return}
  if(a==='add'){S[x].push(NEW[x]());save();render();const el=main.querySelector(`[data-k="${x}.${S[x].length-1}.n"]`);if(el){el.focus();el.select&&el.select()}return}
  if(a==='addg'){const c=b.dataset.cat;S.gastos.push({cat:c,n:'',m:0,f:false,h:false});openCats.add(c);save();render();const el=main.querySelector(`[data-k="gastos.${S.gastos.length-1}.n"]`);el&&el.focus();return}
  if(a==='del'){if(x==='compras')openRows.clear();const prev=clone(S);S[x].splice(+y,1);save();render();toast('Borrado',()=>{S=prev;save();render()});return}
@@ -642,21 +776,37 @@ main.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)r
  if(a==='addcat'||a==='addmet'){const L=a==='addcat'?S.categorias:S.metodos;let n=a==='addcat'?'Nueva categoría':'Nuevo método',k=2;while(L.some(c=>c.n===n))n=(a==='addcat'?'Nueva categoría ':'Nuevo método ')+k++;L.push(a==='addcat'?{n,anual:false}:{n,tj:false});save();render();const el=main.querySelector(`[data-ren="${a==='addcat'?'cat':'met'}:${L.length-1}"]`);if(el){el.focus();el.select()}return}
  if(a==='delcat'){const i=+x,c=S.categorias[i].n;if(S.categorias.length<2){toast('Debe quedar al menos una categoría');return}
   const prev=clone(S),dest=(S.categorias.find(q=>q.n!==c&&q.n==='Otros')||S.categorias.find(q=>q.n!==c)).n,moved=MOVS.filter(m=>m.cat===c).map(m=>m.id),ng=S.gastos.filter(q=>q.cat===c).length;
-  S.categorias.splice(i,1);S.gastos.forEach(q=>{if(q.cat===c)q.cat=dest});S.compras.forEach(q=>{if(q.cat===c)q.cat=dest});MOVS.forEach(m=>{if(m.cat===c)m.cat=dest});save();flushNow();if(moved.length)enqueue({accion:'renombrar',campo:'cat',de:c,a:dest});render();
+  S.categorias.splice(i,1);S.gastos.forEach(q=>{if(q.cat===c)q.cat=dest});S.compras.forEach(q=>{if(q.cat===c)q.cat=dest});S.tiposComida.forEach(q=>{if(q.cat===c)q.cat=dest});MOVS.forEach(m=>{if(m.cat===c)m.cat=dest});save();flushNow();if(moved.length)enqueue({accion:'renombrar',campo:'cat',de:c,a:dest});render();
   toast(ng||moved.length?`Categoría borrada. Sus gastos pasaron a ${dest}`:'Categoría borrada',()=>{S=prev;MOVS.forEach(m=>{if(moved.includes(m.id)){m.cat=c;enqueue({accion:'editarMov',mov:m})}});save();render()});return}
  if(a==='cmore'){const i=+x;openRows.has(i)?openRows.delete(i):openRows.add(i);render();return}
- if(a==='cpaste'){const sec=($('#cs')&&$('#cs').value.trim())||'Otros',ct=($('#ccat')&&$('#ccat').value)||'Comida',have=new Set(S.compras.map(x=>x.n.toLowerCase()));let add=0,rep=0;
-  $('#cpaste').value.split(/\r?\n/).map(l=>l.replace(/^\s*(?:[-*•]\s*)?(?:\[[ xX]\]\s*)?/,'').trim()).filter(Boolean).forEach(l=>{const [n,c,p,d]=l.split(';').map(s=>s.trim());if(!n)return;if(have.has(n.toLowerCase())){rep++;return}have.add(n.toLowerCase());S.compras.push({s:sec,n,d:d||'',cant:num(c)||1,pr:num(p),cat:ct,ok:false,nota:''});add++});
+ if(a==='cpaste'){const sec=($('#cs')&&$('#cs').value.trim())||'Otros',ct=($('#ccat')&&$('#ccat').value)||'Comida',lu0=($('#clu')&&$('#clu').value)||lugs()[0],have=new Set(S.compras.map(x=>x.n.toLowerCase()));let add=0,rep=0;
+  $('#cpaste').value.split(/\r?\n/).map(l=>l.replace(/^\s*(?:[-*•]\s*)?(?:\[[ xX]\]\s*)?/,'').trim()).filter(Boolean).forEach(l=>{const [n,c,p,d,lu]=l.split(';').map(s=>s.trim());if(!n)return;if(have.has(n.toLowerCase())){rep++;return}have.add(n.toLowerCase());const l2=limpiaLug(lu)||lu0;if(!lugs().includes(l2))S.lugares.push({n:l2});S.compras.push({s:sec,n,d:d||'',cant:num(c)||1,pr:num(p),cat:ct,ok:false,nota:'',l:l2,op:{}});add++});
   if(!add&&!rep){toast('Escribe al menos un producto');return}save();render();toast(`Agregados: ${add}`+(rep?`. Ya estaban: ${rep}`:''));return}
- if(a==='cload'){const prev=clone(S),have=new Set(S.compras.map(x=>x.n.toLowerCase()));let add=0;
-  [['Antojos','Gustos'],['Limpieza','Día a día']].forEach(([n,b])=>{if(!S.categorias.some(c=>c.n===n))S.categorias.push({n,b:ctas().includes(b)?b:ctas()[0],anual:false})});
-  LISTA.forEach(x=>{if(!have.has(x.n.toLowerCase())){S.compras.push(clone(x));add++}});save();render();toast(add?`Agregados ${add} productos`:'Ya tenías toda la lista',add?()=>{S=prev;save();render()}:null);return}
+ if(a==='cload'||a==='creset'){const prev=clone(S);let add=0,upd=0;
+  [['Antojos','Gustos'],['Limpieza','Día a día'],['Bebé','Día a día']].forEach(([n,b])=>{if(!S.categorias.some(c=>c.n===n))S.categorias.push({n,b:ctas().includes(b)?b:ctas()[0],anual:false})});
+  LISTA.forEach(x=>[x.l].concat(Object.keys(x.op||{})).forEach(l=>{if(!lugs().includes(l))S.lugares.push({n:l})}));
+  if(a==='creset'){S.compras=clone(LISTA);add=LISTA.length}
+  else LISTA.forEach(x=>{const y=S.compras.find(q=>q.n.toLowerCase()===x.n.toLowerCase());if(!y){S.compras.push(clone(x));add++;return}let ch=false;
+   if(!(+y.pr>0)&&+x.pr>0&&y.l===x.l){y.pr=x.pr;if(!y.d)y.d=x.d;ch=true}
+   Object.entries(x.op||{}).forEach(([l,v])=>{if(l!==y.l&&!(y.op||{})[l]){(y.op=y.op||{})[l]=clone(v);ch=true}});if(ch)upd++});
+  save();render();toast(a==='creset'?`Lista reemplazada: ${add} productos`:add||upd?`Agregados ${add} productos. Completados ${upd}`:'Ya tenías toda la lista',add||upd?()=>{S=prev;save();render()}:null);return}
+ if(a==='cbarato'){const prev=clone(S);let n=0;S.compras.forEach(x=>{if(!(+x.pr>0))return;const bb=mejor(x);if(bb.l!==x.l){cambiarLugar(x,bb.l);n++}});if(!n){toast('Ya está todo en el lugar más barato');return}save();render();toast(`${n} producto${n===1?'':'s'} al lugar más barato`,()=>{S=prev;save();render()});return}
+ if(a==='clugto'){cambiarLugar(S.compras[+x],lugs()[+y]);save();render();return}
+ if(a==='cmore2'){openCom.has(x)?openCom.delete(x):openCom.add(x);render();return}
+ if(a==='delcom'){const c=S.comidas[+x];if(!c)return;const prev=clone(S),mv=c.mov?MOVS.find(m=>m.id===c.mov):null;S.comidas.splice(+x,1);if(mv){MOVS=MOVS.filter(m=>m.id!==mv.id);enqueue({accion:'borrarMov',id:mv.id})}save();render();
+  toast(mv?'Comida y su gasto borrados':'Comida borrada',()=>{S=prev;if(mv){MOVS.push(mv);enqueue({accion:'agregarMov',mov:mv})}save();render()});return}
+ if(a==='comreg'){const c=S.comidas[+x];if(!c||!(+c.m>0)){toast('Pon primero el costo');return}c.mov='cm'+c.id;const mv=movDeComida(c);MOVS.push(mv);enqueue({accion:'agregarMov',mov:mv});save();render();toast('Gasto anotado en Mes: '+$f(c.m,2));return}
+ if(a==='comunreg'){const c=S.comidas[+x];if(!c||!c.mov)return;const id=c.mov;MOVS=MOVS.filter(m=>m.id!==id);enqueue({accion:'borrarMov',id});c.mov='';save();render();toast('Gasto quitado de Mes');return}
+ if(a==='addlug'||a==='addtco'||a==='addmom'){const [L,base,key]=a==='addlug'?[S.lugares,'Nuevo lugar','lug']:a==='addtco'?[S.tiposComida,'Nuevo tipo','tco']:[S.momentos,'Nuevo momento','mom'];let n=base,k=2;while(L.some(c=>c.n===n))n=base+' '+k++;L.push(a==='addtco'?{n,cat:''}:{n});save();render();const el=main.querySelector(`[data-ren="${key}:${L.length-1}"]`);if(el){el.focus();el.select()}return}
+ if(a==='dellug'){if(S.lugares.length<2){toast('Debe quedar al menos un lugar');return}const prev=clone(S),l=S.lugares[+x].n;S.lugares.splice(+x,1);const dest=S.lugares[0].n;let n=0;
+  S.compras.forEach(q=>{if(q.l===l){cambiarLugar(q,dest);n++}if(q.op)delete q.op[l]});save();render();toast(n?`Lugar borrado. ${n} productos pasaron a ${dest}`:'Lugar borrado',()=>{S=prev;save();render()});return}
+ if(a==='deltco'||a==='delmom'){const L=a==='deltco'?S.tiposComida:S.momentos;if(L.length<2){toast('Debe quedar al menos uno');return}const prev=clone(S);L.splice(+x,1);save();render();toast('Borrado. Las comidas anotadas no cambian.',()=>{S=prev;save();render()});return}
  if(a==='cnuevo'){const n=S.compras.filter(x=>x.ok).length;if(!n){toast('No hay nada marcado');return}const prev=clone(S);S.compras.forEach(x=>x.ok=false);save();render();toast(`Desmarcados ${n} productos`,()=>{S=prev;save();render()});return}
  if(a==='cplan'){const prev=clone(S),tot={};S.compras.forEach(x=>{tot[x.cat]=(tot[x.cat]||0)+(+x.cant||0)*(+x.pr||0)});
   S.gastos=S.gastos.filter(g=>!(g.n==='Lista de compras'&&!tot[g.cat]));Object.keys(tot).forEach(c=>{const v=Math.round(tot[c]*100)/100,g=S.gastos.find(q=>q.n==='Lista de compras'&&q.cat===c);if(g)g.m=v;else S.gastos.push({cat:c,n:'Lista de compras',m:v,f:false,h:false})});
   save();render();toast('Total pasado al Plan. Revisa que no tengas esos gastos dos veces.',()=>{S=prev;save();render()});return}
- if(a==='canota'){const ok=S.compras.filter(x=>x.ok);if(!ok.length){toast('Marca primero lo que compraste');return}const r=calc(),by={};ok.forEach(x=>{(by[x.cat]=by[x.cat]||[]).push(x)});
-  const prev=clone(S),hoy=ymd(new Date()),nuevos=Object.keys(by).map(c=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),f:hoy,cat:c,c:`Compras: ${by[c].length} producto${by[c].length===1?'':'s'}`,m:Math.round(sum(by[c],x=>(+x.cant||0)*(+x.pr||0))*100)/100,met:S.metodos[0].n,tj:'',q:r.bOf[c]||'Día a día'}));
+ if(a==='canota'){const ok=S.compras.filter(x=>x.ok);if(!ok.length){toast('Marca primero lo que compraste');return}const r=calc(),by={};ok.forEach(x=>{const kk=x.cat+'\u0001'+x.l;(by[kk]=by[kk]||[]).push(x)});
+  const prev=clone(S),hoy=ymd(new Date()),nuevos=Object.keys(by).map(kk=>{const [c,l]=kk.split('\u0001'),it=by[kk];return {id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),f:hoy,cat:c,c:`Compras en ${l}: ${it.length} producto${it.length===1?'':'s'}`,m:Math.round(sum(it,x=>(+x.cant||0)*(+x.pr||0))*100)/100,met:S.metodos[0].n,tj:'',q:r.bOf[c]||'Día a día',lu:l}});
   nuevos.forEach(m=>{MOVS.push(m);enqueue({accion:'agregarMov',mov:m})});S.compras.forEach(x=>x.ok=false);save();render();
   toast(`Anotados ${nuevos.length} gasto${nuevos.length===1?'':'s'} por ${$f(sum(nuevos,m=>m.m),2)} en Mes`,()=>{const ids=new Set(nuevos.map(m=>m.id));MOVS=MOVS.filter(m=>!ids.has(m.id));nuevos.forEach(m=>enqueue({accion:'borrarMov',id:m.id}));S=prev;save();render()});return}
  if(a==='addcta'){let n='Nueva cuenta',k=2;while(S.cuentas.some(c=>c.n===n))n='Nueva cuenta '+k++;S.cuentas.push({n,pct:0,tipo:'Gasto'});save();render();const el=main.querySelector(`[data-ren="cta:${S.cuentas.length-1}"]`);if(el){el.focus();el.select()}return}
